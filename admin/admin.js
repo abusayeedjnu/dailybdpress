@@ -88,7 +88,7 @@
     if (profileError || !profileData) {
       await client.auth.signOut();
       loginError.textContent =
-        "Staff profile পাওয়া যায়নি। Supabase SQL Editor-এ supabase/schema.sql চালান এবং profile row অনুমোদন দিন।";
+        "Staff profile পাওয়া যায়নি। Supabase SQL Editor-এ `supabase/staff_profiles.sql` চালান।";
       return;
     }
 
