@@ -15,6 +15,7 @@
   const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
   let articles = [];
   let profile = null;
+  let currentUserId = null;
 
   async function init() {
     const { data } = await client.auth.getSession();
@@ -43,6 +44,7 @@
     const { data: userData } = await client.auth.getUser();
     const user = userData.user;
     if (!user) return;
+    currentUserId = user.id;
 
     const { data: profileData, error: profileError } = await client
       .from("profiles")
@@ -60,6 +62,10 @@
     document.querySelector("#profile-name").textContent = profile.full_name || user.email;
     document.querySelector("#profile-role").textContent =
       profile.role === "admin" ? "Administrator" : profile.role === "editor" ? "Editor" : "Reporter";
+    if (profile.role === "reporter") {
+      document.querySelector("#status option[value=\"published\"]")?.remove();
+      document.querySelector("#status").value = "draft";
+    }
     loginScreen.hidden = true;
     adminApp.hidden = false;
     await loadArticles();
@@ -68,7 +74,7 @@
   async function loadArticles() {
     const { data, error } = await client
       .from("articles")
-      .select("id,title,slug,category,status,updated_at")
+      .select("id,title,slug,category,status,updated_at,author_id,image_url")
       .order("updated_at", { ascending: false });
     if (error) {
       alert(error.message);
@@ -87,7 +93,11 @@
 
   function renderTable() {
     const search = document.querySelector("#article-search").value.trim();
-    const filtered = articles.filter((item) => item.title.includes(search));
+    const filtered = articles.filter((item) => item.title.toLowerCase().includes(search.toLowerCase()));
+    const canEdit = (item) =>
+      profile.role === "admin" ||
+      profile.role === "editor" ||
+      (profile.role === "reporter" && item.status === "draft" && item.author_id === currentUserId);
     tableBody.innerHTML = filtered.map((item) => `
       <tr>
         <td>${escapeHtml(item.title)}</td>
@@ -95,7 +105,7 @@
         <td><span class="status ${item.status}">${item.status === "published" ? "প্রকাশিত" : "খসড়া"}</span></td>
         <td>${new Date(item.updated_at).toLocaleDateString("bn-BD")}</td>
         <td>
-          <button class="row-action" type="button" data-edit="${item.id}">এডিট</button>
+          ${canEdit(item) ? `<button class="row-action" type="button" data-edit="${item.id}">এডিট</button>` : ""}
           ${profile.role === "admin" ? `<button class="row-action danger" type="button" data-delete="${item.id}">মুছুন</button>` : ""}
         </td>
       </tr>
@@ -105,10 +115,19 @@
   document.querySelector("#article-search").addEventListener("input", renderTable);
 
   document.querySelectorAll(".nav-item").forEach((button) => {
-    button.addEventListener("click", () => openView(button.dataset.view));
+    button.addEventListener("click", () => {
+      if (button.dataset.view === "create") resetArticleForm();
+      openView(button.dataset.view);
+    });
   });
-  document.querySelector("#new-article").addEventListener("click", () => openView("create"));
-  document.querySelector("#cancel-edit").addEventListener("click", () => openView("articles"));
+  document.querySelector("#new-article").addEventListener("click", () => {
+    resetArticleForm();
+    openView("create");
+  });
+  document.querySelector("#cancel-edit").addEventListener("click", () => {
+    resetArticleForm();
+    openView("articles");
+  });
 
   function openView(view) {
     document.querySelectorAll(".view").forEach((element) => { element.hidden = true; });
@@ -120,26 +139,48 @@
     if (nav) nav.classList.add("active");
   }
 
+  function resetArticleForm() {
+    const form = document.querySelector("#article-form");
+    form.reset();
+    document.querySelector("#article-id").value = "";
+    document.querySelector("#image-preview").innerHTML = "";
+    form.removeAttribute("data-image-path");
+  }
+
   tableBody.addEventListener("click", async (event) => {
     const editId = event.target.dataset.edit;
     const deleteId = event.target.dataset.delete;
     if (editId) await editArticle(editId);
     if (deleteId && confirm("এই সংবাদটি মুছে ফেলবেন?")) {
+      const article = articles.find((item) => item.id === deleteId);
       const { error } = await client.from("articles").delete().eq("id", deleteId);
       if (error) alert(error.message);
-      else await loadArticles();
+      else {
+        if (article?.image_url) await deleteStoredImage(article.image_url);
+        await loadArticles();
+      }
     }
   });
 
   async function editArticle(id) {
     const { data, error } = await client.from("articles").select("*").eq("id", id).single();
     if (error) return alert(error.message);
+    if (profile.role === "reporter" && data.status !== "draft") {
+      alert("রিপোর্টার প্রকাশিত সংবাদ এডিট করতে পারবেন না।");
+      return;
+    }
+    const { data: userData } = await client.auth.getUser();
+    if (profile.role === "reporter" && data.author_id !== userData.user.id) {
+      alert("এটি আপনার লেখা খসড়া নয়।");
+      return;
+    }
     document.querySelector("#article-id").value = data.id;
     document.querySelector("#title").value = data.title;
     document.querySelector("#category").value = data.category;
     document.querySelector("#status").value = data.status;
     document.querySelector("#excerpt").value = data.excerpt;
     document.querySelector("#content").value = data.content;
+    document.querySelector("#article-form").dataset.imagePath = getStoredImagePath(data.image_url);
     document.querySelector("#image-preview").innerHTML = data.image_url ? `<img src="${escapeAttribute(data.image_url)}" alt="">` : "";
     openView("create");
   }
@@ -153,10 +194,24 @@
     const title = document.querySelector("#title").value.trim();
     const id = document.querySelector("#article-id").value;
     let imageUrl = null;
+    let uploadedPath = null;
     const imageFile = document.querySelector("#image").files[0];
 
     if (imageFile) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {
+        alert("শুধু JPEG, PNG বা WebP ছবি ব্যবহার করুন।");
+        submit.disabled = false;
+        submit.textContent = "সংরক্ষণ করুন";
+        return;
+      }
+      if (imageFile.size > 5 * 1024 * 1024) {
+        alert("ছবির আকার ৫ MB-এর বেশি হতে পারবে না।");
+        submit.disabled = false;
+        submit.textContent = "সংরক্ষণ করুন";
+        return;
+      }
       const path = `${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+      uploadedPath = path;
       const { error: uploadError } = await client.storage.from("news-images").upload(path, imageFile, { upsert: false });
       if (uploadError) {
         alert(uploadError.message);
@@ -169,21 +224,37 @@
     }
 
     const status = document.querySelector("#status").value;
+    if (profile.role === "reporter" && status !== "draft") {
+      alert("রিপোর্টার শুধু খসড়া সংবাদ সংরক্ষণ করতে পারবেন।");
+      submit.disabled = false;
+      submit.textContent = "সংরক্ষণ করুন";
+      return;
+    }
     const payload = {
       title,
-      slug: makeSlug(title),
       excerpt: document.querySelector("#excerpt").value.trim(),
       content: document.querySelector("#content").value.trim(),
       category: document.querySelector("#category").value,
       status,
-      published_at: status === "published" ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
     };
     if (imageUrl) payload.image_url = imageUrl;
 
     let result;
-    if (id) result = await client.from("articles").update(payload).eq("id", id);
-    else {
+    if (id) {
+      const existing = articles.find((item) => item.id === id);
+      if (status === "draft") payload.published_at = null;
+      if (status === "published" && existing?.status !== "published") {
+        payload.published_at = new Date().toISOString();
+      }
+      result = await client.from("articles").update(payload).eq("id", id);
+      if (!result.error && imageUrl) {
+        const oldPath = document.querySelector("#article-form").dataset.imagePath;
+        if (oldPath) await client.storage.from("news-images").remove([oldPath]);
+      }
+    } else {
+      payload.slug = makeSlug(title);
+      payload.published_at = status === "published" ? new Date().toISOString() : null;
       const { data: userData } = await client.auth.getUser();
       payload.author_id = userData.user.id;
       result = await client.from("articles").insert(payload);
@@ -191,15 +262,28 @@
 
     submit.disabled = false;
     submit.textContent = "সংরক্ষণ করুন";
-    if (result.error) alert(result.error.message);
+    if (result.error) {
+      if (uploadedPath) await client.storage.from("news-images").remove([uploadedPath]);
+      alert(result.error.message);
+    }
     else {
-      event.currentTarget.reset();
-      document.querySelector("#article-id").value = "";
-      document.querySelector("#image-preview").innerHTML = "";
+      resetArticleForm();
       await loadArticles();
       openView("articles");
     }
   });
+
+  function getStoredImagePath(imageUrl) {
+    if (!imageUrl) return "";
+    const marker = "/storage/v1/object/public/news-images/";
+    const index = imageUrl.indexOf(marker);
+    return index >= 0 ? decodeURIComponent(imageUrl.slice(index + marker.length)) : "";
+  }
+
+  async function deleteStoredImage(imageUrl) {
+    const path = getStoredImagePath(imageUrl);
+    if (path) await client.storage.from("news-images").remove([path]);
+  }
 
   function makeSlug(title) {
     const random = Date.now().toString(36);

@@ -87,7 +87,13 @@ drop policy if exists "Editors can insert articles" on public.articles;
 create policy "Editors can insert articles"
 on public.articles for insert
 to authenticated
-with check (public.is_staff());
+with check (
+  public.is_editor()
+  or (
+    author_id = auth.uid()
+    and status = 'draft'
+  )
+);
 
 drop policy if exists "Editors can update articles" on public.articles;
 create policy "Editors can update articles"
