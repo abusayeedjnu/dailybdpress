@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | ডেইলি বিডি প্রেস</title>
+  <link rel="icon" href="../assets/images/dailybdpress-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <main id="login-screen" class="login-screen">
+    <form id="login-form" class="login-card">
+      <img src="../assets/images/dailybdpress-logo.png" alt="ডেইলি বিডি প্রেস">
+      <h1>নিউজরুম লগইন</h1>
+      <label>ইমেইল<input id="email" type="email" required autocomplete="email"></label>
+      <label>পাসওয়ার্ড<input id="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit">লগইন</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="admin-app" class="admin-app" hidden>
+    <aside class="sidebar">
+      <a class="admin-brand" href="../"><img src="../assets/images/dailybdpress-logo.png" alt="ডেইলি বিডি প্রেস"></a>
+      <nav>
+        <button class="nav-item active" data-view="dashboard">ড্যাশবোর্ড</button>
+        <button class="nav-item" data-view="articles">সংবাদ তালিকা</button>
+        <button class="nav-item" data-view="create">নতুন সংবাদ</button>
+      </nav>
+      <button id="logout" class="logout">লগআউট</button>
+    </aside>
+
+    <main class="workspace">
+      <header class="workspace-header">
+        <div><span class="eyebrow">নিউজরুম</span><h1 id="view-title">ড্যাশবোর্ড</h1></div>
+        <div class="profile"><strong id="profile-name"></strong><span id="profile-role"></span></div>
+      </header>
+
+      <section id="dashboard-view" class="view">
+        <div class="stats">
+          <article><span>সর্বমোট সংবাদ</span><strong id="stat-total">0</strong></article>
+          <article><span>প্রকাশিত</span><strong id="stat-published">0</strong></article>
+          <article><span>খসড়া</span><strong id="stat-draft">0</strong></article>
+        </div>
+      </section>
+
+      <section id="articles-view" class="view" hidden>
+        <div class="toolbar">
+          <input id="article-search" type="search" placeholder="শিরোনাম খুঁজুন">
+          <button id="new-article" type="button">+ নতুন সংবাদ</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>শিরোনাম</th><th>বিভাগ</th><th>অবস্থা</th><th>আপডেট</th><th>অ্যাকশন</th></tr></thead>
+          <tbody id="article-table"></tbody>
+        </table></div>
+      </section>
+
+      <section id="create-view" class="view" hidden>
+        <form id="article-form" class="article-form">
+          <input id="article-id" type="hidden">
+          <label>শিরোনাম<input id="title" required maxlength="200"></label>
+          <div class="form-grid">
+            <label>বিভাগ<select id="category">
+              <option>বাংলাদেশ</option><option>রাজনীতি</option><option>জেলার খবর</option><option>বাণিজ্য</option><option>বিশ্ব</option><option>খেলা</option><option>প্রযুক্তি</option><option>বিনোদন</option><option>মতামত</option>
+            </select></label>
+            <label>অবস্থা<select id="status"><option value="draft">খসড়া</option><option value="published">প্রকাশিত</option></select></label>
+          </div>
+          <label>সংক্ষিপ্ত সারসংক্ষেপ<textarea id="excerpt" rows="3" maxlength="500"></textarea></label>
+          <label>সম্পূর্ণ সংবাদ<textarea id="content" rows="12" required></textarea></label>
+          <label>ছবি<input id="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <div id="image-preview"></div>
+          <div class="form-actions"><button type="button" id="cancel-edit" class="secondary">বাতিল</button><button type="submit">সংরক্ষণ করুন</button></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>সংবাদ | ডেইলি বিডি প্রেস</title>
+  <link rel="icon" href="assets/images/dailybdpress-logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .article-page { max-width: 820px; width: calc(100% - 40px); margin: 32px auto 60px; background:#fff; border:1px solid #e1e5df; border-radius:18px; padding:24px; }
+    .article-page img { max-height:460px; border-radius:12px; margin:18px 0; }
+    .article-page h1 { font:700 34px/1.35 "Noto Serif Bengali",serif; margin:10px 0; }
+    .article-page .excerpt { color:#566470; font-size:18px; }
+    .article-page .content { font:400 19px/1.85 "Noto Serif Bengali",serif; white-space:pre-line; }
+  </style>
+</head>
+<body>
+  <main class="article-page">
+    <a href="./"><img src="assets/images/dailybdpress-logo.png" alt="ডেইলি বিডি প্রেস" style="width:240px;height:84px;object-fit:contain"></a>
+    <span id="article-category" class="tag"></span>
+    <h1 id="article-title">সংবাদ লোড হচ্ছে...</h1>
+    <p id="article-excerpt" class="excerpt"></p>
+    <img id="article-image" alt="">
+    <div id="article-content" class="content"></div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/article.js"></script>
+</body>
+</html>

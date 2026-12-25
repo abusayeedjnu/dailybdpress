@@ -170,7 +170,7 @@ body{margin:0}
 .p h1,.p h2,.p h3,.p h4,.p p{margin:0}
 .w{max-width:1240px;margin:0 auto;padding:0 20px;box-sizing:border-box}
 .ut{background:#fff;border-bottom:1px solid #e1e5df;font-size:13px;color:#566470}.ut .w{display:flex;justify-content:space-between;align-items:center;padding:6px 20px;gap:12px;flex-wrap:wrap}
-.ut button{font:inherit;font-family:inherit;border:1px solid #cfd6d0;background:#fff;color:#14232f;border-radius:8px;padding:3px 10px;margin-left:6px;cursor:pointer}
+.ut button,.ut .admin-link{font:inherit;font-family:inherit;border:1px solid #cfd6d0;background:#fff;color:#14232f;border-radius:8px;padding:3px 10px;margin-left:6px;cursor:pointer}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 20px;background:#f5f6f2}
 .br{display:flex;align-items:center;gap:14px}.br img{width:60px;height:60px;border-radius:50%;display:block}
 .br b{display:block;font:700 32px/1.1 'Noto Serif Bengali',serif;color:#0b6b4b}.br small{letter-spacing:.28em;font-weight:700;font-size:12px;color:#d6182b}
@@ -201,7 +201,7 @@ body{margin:0}
 </style>
 </helmet>
 <div class="p">
-<div class="ut"><div class="w"><span>শুক্রবার, ২৫ ডিসেম্বর ২০২৬</span><span>বাংলা · English <button type="button" aria-label="লেখা ছোট করুন">A−</button><button type="button" aria-label="লেখা বড় করুন">A+</button><button type="button">ডার্ক মোড</button><button type="button">লগইন</button></span></div></div>
+<div class="ut"><div class="w"><span>শুক্রবার, ২৫ ডিসেম্বর ২০২৬</span><span>বাংলা · English <button type="button" aria-label="লেখা ছোট করুন">A−</button><button type="button" aria-label="লেখা বড় করুন">A+</button><button type="button">ডার্ক মোড</button><a class="admin-link" href="admin/">লগইন</a></span></div></div>
 <header class="w hd"><a class="br" href="#"><img src="assets/images/dailybdpress-logo.png" alt="ডেইলি বিডি প্রেস লোগো"><span><b>ডেইলি বিডি প্রেস</b><small>DAILY BDPRESS</small></span></a>
 <div class="ac"><form class="sr" onsubmit="return false"><label for="q" style="position:absolute;left:-9999px">খুঁজুন</label><input id="q" placeholder="খবর খুঁজুন"><button type="button">খুঁজুন</button></form><button class="bt" type="button">নিউজলেটার</button></div></header>
 <nav class="w nv" aria-label="বিভাগ"><a class="on" href="#">সর্বশেষ</a><a class="" href="#">বাংলাদেশ</a><a class="" href="#">জেলার খবর</a><a class="" href="#">রাজনীতি</a><a class="" href="#">বাণিজ্য</a><a class="" href="#">বিশ্ব</a><a class="" href="#">খেলা</a><a class="" href="#">প্রযুক্তি</a><a class="" href="#">বিনোদন</a><a class="" href="#">মতামত</a><a class="" href="#">যাচাই</a><a class="" href="#">প্রবাস</a><a class="" href="#">ভিডিও</a></nav>
@@ -239,4 +239,7 @@ body{margin:0}
   var cta=document.querySelector('.cta .bt'); if(cta) cta.addEventListener('click',function(){alert('খবর পাঠানোর ফর্ম শীঘ্রই যুক্ত হবে');});
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-config.js"></script>
+<script src="js/homepage.js"></script>
 </body></html>
