@@ -20,6 +20,11 @@ create table if not exists public.articles (
   updated_at timestamptz not null default now()
 );
 
+grant usage on schema public to anon, authenticated;
+grant select on table public.articles to anon;
+grant select, insert, update, delete on table public.articles to authenticated;
+grant select on table public.profiles to authenticated;
+
 create or replace function public.is_staff()
 returns boolean
 language sql

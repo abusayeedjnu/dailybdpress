@@ -23,8 +23,12 @@
   let currentUserId = null;
 
   async function init() {
-    const { data } = await client.auth.getSession();
-    if (data.session) await showAdmin();
+    try {
+      const { data } = await client.auth.getSession();
+      if (data.session) await showAdmin();
+    } catch (error) {
+      loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি।";
+    }
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -32,12 +36,20 @@
     loginError.textContent = "";
     const email = document.querySelector("#email").value.trim();
     const password = document.querySelector("#password").value;
-    const { error } = await client.auth.signInWithPassword({ email, password });
-    if (error) {
-      loginError.textContent = error.message;
-      return;
+    try {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) {
+        if (error.message === "Failed to fetch") {
+          loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
+        } else {
+          loginError.textContent = error.message;
+        }
+        return;
+      }
+      await showAdmin();
+    } catch (error) {
+      loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
     }
-    await showAdmin();
   });
 
   document.querySelector("#logout").addEventListener("click", async () => {
