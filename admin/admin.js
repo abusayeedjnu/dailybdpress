@@ -24,7 +24,10 @@
 
   async function init() {
     try {
-      const { data } = await client.auth.getSession();
+      const { data } = await Promise.race([
+        client.auth.getSession(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Session lookup timeout")), 15000))
+      ]);
       if (data.session) await showAdmin();
     } catch (error) {
       loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি।";
@@ -36,6 +39,9 @@
     loginError.textContent = "";
     const email = document.querySelector("#email").value.trim();
     const password = document.querySelector("#password").value;
+    const submitButton = loginForm.querySelector("button");
+    submitButton.disabled = true;
+    submitButton.textContent = "লগইন হচ্ছে...";
     try {
       const { error } = await client.auth.signInWithPassword({ email, password });
       if (error) {
@@ -44,11 +50,15 @@
         } else {
           loginError.textContent = error.message;
         }
+        submitButton.disabled = false;
+        submitButton.textContent = "লগইন";
         return;
       }
       await showAdmin();
     } catch (error) {
       loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
+      submitButton.disabled = false;
+      submitButton.textContent = "লগইন";
     }
   });
 
@@ -58,16 +68,46 @@
   });
 
   async function showAdmin() {
-    const { data: userData } = await client.auth.getUser();
+    let userData;
+    try {
+      userData = await Promise.race([
+        client.auth.getUser(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("User verification timeout")), 15000))
+      ]);
+    } catch (error) {
+      await client.auth.signOut();
+      loginError.textContent = "লগইন যাচাই করতে বেশি সময় লাগছে। পেজটি আবার খুলুন।";
+      loginForm.querySelector("button").disabled = false;
+      loginForm.querySelector("button").textContent = "লগইন";
+      return;
+    }
     const user = userData.user;
-    if (!user) return;
+    if (!user) {
+      loginError.textContent = "লগইন session পাওয়া যায়নি। আবার চেষ্টা করুন।";
+      loginForm.querySelector("button").disabled = false;
+      loginForm.querySelector("button").textContent = "লগইন";
+      return;
+    }
     currentUserId = user.id;
 
-    let { data: profileData, error: profileError } = await client
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", user.id)
-      .single();
+    let profileResult;
+    try {
+      profileResult = await Promise.race([
+        client
+          .from("profiles")
+          .select("full_name, role")
+          .eq("id", user.id)
+          .single(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Profile lookup timeout")), 15000))
+      ]);
+    } catch (error) {
+      await client.auth.signOut();
+      loginError.textContent = "Staff profile লোড করতে বেশি সময় লাগছে। পেজটি আবার খুলুন।";
+      loginForm.querySelector("button").disabled = false;
+      loginForm.querySelector("button").textContent = "লগইন";
+      return;
+    }
+    let { data: profileData, error: profileError } = profileResult;
 
     if (profileError?.code === "PGRST116" || !profileData) {
       const { data: createdProfile, error: createError } = await client
@@ -89,6 +129,8 @@
       await client.auth.signOut();
       loginError.textContent =
         "Staff profile পাওয়া যায়নি। Supabase SQL Editor-এ `supabase/staff_profiles.sql` চালান।";
+      loginForm.querySelector("button").disabled = false;
+      loginForm.querySelector("button").textContent = "লগইন";
       return;
     }
 
@@ -102,21 +144,31 @@
     }
     loginScreen.hidden = true;
     adminApp.hidden = false;
-    await loadArticles();
+    await Promise.race([
+      loadArticles(),
+      new Promise((resolve) => setTimeout(resolve, 15000))
+    ]);
+    const submitButton = loginForm.querySelector("button");
+    submitButton.disabled = false;
+    submitButton.textContent = "লগইন";
   }
 
   async function loadArticles() {
-    const { data, error } = await client
-      .from("articles")
-      .select("id,title,slug,category,status,updated_at,author_id,image_url")
-      .order("updated_at", { ascending: false });
-    if (error) {
-      alert(error.message);
-      return;
+    try {
+      const { data, error } = await client
+        .from("articles")
+        .select("id,title,slug,category,status,updated_at,author_id,image_url")
+        .order("updated_at", { ascending: false });
+      if (error) {
+        alert(error.message);
+        return;
+      }
+      articles = data || [];
+      updateStats();
+      renderTable();
+    } catch (error) {
+      alert("সংবাদ তালিকা লোড করা যায়নি। পরে আবার চেষ্টা করুন।");
     }
-    articles = data || [];
-    updateStats();
-    renderTable();
   }
 
   function updateStats() {
