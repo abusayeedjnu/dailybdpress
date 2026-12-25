@@ -68,9 +68,9 @@
   });
 
   async function showAdmin() {
-    let userData;
+    let userResult;
     try {
-      userData = await Promise.race([
+      userResult = await Promise.race([
         client.auth.getUser(),
         new Promise((_, reject) => setTimeout(() => reject(new Error("User verification timeout")), 15000))
       ]);
@@ -81,7 +81,7 @@
       loginForm.querySelector("button").textContent = "লগইন";
       return;
     }
-    const user = userData.user;
+    const user = userResult?.data?.user;
     if (!user) {
       loginError.textContent = "লগইন session পাওয়া যায়নি। আবার চেষ্টা করুন।";
       loginForm.querySelector("button").disabled = false;
