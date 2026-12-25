@@ -63,15 +63,32 @@
     if (!user) return;
     currentUserId = user.id;
 
-    const { data: profileData, error: profileError } = await client
+    let { data: profileData, error: profileError } = await client
       .from("profiles")
       .select("full_name, role")
       .eq("id", user.id)
       .single();
 
+    if (profileError?.code === "PGRST116" || !profileData) {
+      const { data: createdProfile, error: createError } = await client
+        .from("profiles")
+        .insert({
+          id: user.id,
+          full_name: user.user_metadata?.full_name || user.email,
+          role: "reporter"
+        })
+        .select("full_name, role")
+        .single();
+      if (!createError) {
+        profileData = createdProfile;
+        profileError = null;
+      }
+    }
+
     if (profileError || !profileData) {
       await client.auth.signOut();
-      loginError.textContent = "আপনার account-এ staff permission নেই।";
+      loginError.textContent =
+        "Staff profile পাওয়া যায়নি। Supabase SQL Editor-এ supabase/schema.sql চালান এবং profile row অনুমোদন দিন।";
       return;
     }
 

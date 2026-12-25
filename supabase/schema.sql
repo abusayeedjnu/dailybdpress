@@ -23,7 +23,18 @@ create table if not exists public.articles (
 grant usage on schema public to anon, authenticated;
 grant select on table public.articles to anon;
 grant select, insert, update, delete on table public.articles to authenticated;
-grant select on table public.profiles to authenticated;
+grant select, insert on table public.profiles to authenticated;
+
+insert into public.profiles (id, full_name, role)
+select
+  users.id,
+  coalesce(users.raw_user_meta_data->>'full_name', users.email, ''),
+  'reporter'
+from auth.users users
+where not exists (
+  select 1 from public.profiles profiles
+  where profiles.id = users.id
+);
 
 create or replace function public.is_staff()
 returns boolean
@@ -136,6 +147,15 @@ create policy "Users can read own profile"
 on public.profiles for select
 to authenticated
 using (id = auth.uid());
+
+drop policy if exists "Users can create own reporter profile" on public.profiles;
+create policy "Users can create own reporter profile"
+on public.profiles for insert
+to authenticated
+with check (
+  id = auth.uid()
+  and role = 'reporter'
+);
 
 insert into storage.buckets (id, name, public)
 values ('news-images', 'news-images', true)
