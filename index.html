@@ -227,7 +227,7 @@ body{margin:0}
   if(buttons[0]) buttons[0].addEventListener('click',function(){p.style.fontSize='15px';});
   if(buttons[1]) buttons[1].addEventListener('click',function(){p.style.fontSize='17px';});
   var search=document.querySelector('.sr');
-  if(search){search.addEventListener('submit',function(e){e.preventDefault();var q=search.querySelector('input').value.trim();if(q) alert('“'+q+'” — খোঁজার ফলাফল শীঘ্রই যুক্ত হবে');});search.querySelector('button').addEventListener('click',function(){search.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))});}
+  if(search){search.querySelector('button').addEventListener('click',function(){search.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))});}
   var listen=document.querySelector('.ls'); if(listen) listen.addEventListener('click',function(){alert('আজকের পাঁচ খবর অডিও সংস্করণ শীঘ্রই যুক্ত হবে');});
   var cta=document.querySelector('.cta .bt'); if(cta) cta.addEventListener('click',function(){alert('খবর পাঠানোর ফর্ম শীঘ্রই যুক্ত হবে');});
 })();

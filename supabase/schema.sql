@@ -136,6 +136,12 @@ insert into storage.buckets (id, name, public)
 values ('news-images', 'news-images', true)
 on conflict (id) do update set public = true;
 
+update storage.buckets
+set
+  file_size_limit = 5242880,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp']
+where id = 'news-images';
+
 drop policy if exists "Public can view news images" on storage.objects;
 create policy "Public can view news images"
 on storage.objects for select

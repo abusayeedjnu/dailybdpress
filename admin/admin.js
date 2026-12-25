@@ -11,6 +11,11 @@
     loginForm.querySelector("button").disabled = true;
     return;
   }
+  if (!window.supabase) {
+    loginError.textContent = "Supabase library লোড হয়নি। পেজটি আবার খুলুন।";
+    loginForm.querySelector("button").disabled = true;
+    return;
+  }
 
   const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
   let articles = [];
