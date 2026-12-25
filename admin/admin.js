@@ -43,22 +43,37 @@
     submitButton.disabled = true;
     submitButton.textContent = "লগইন হচ্ছে...";
     try {
-      const authResult = await Promise.race([
-        client.auth.signInWithPassword({ email, password }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Login timeout")), 15000))
-      ]);
-      const { error } = authResult;
-      if (error) {
-        if (error.message === "Failed to fetch") {
-          loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
-        } else {
-          loginError.textContent = error.message;
-        }
+      const authController = new AbortController();
+      const authTimeout = setTimeout(() => authController.abort(), 15000);
+      let authResponse;
+      try {
+        authResponse = await fetch(`${config.supabaseUrl}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": config.supabaseAnonKey,
+            "Authorization": `Bearer ${config.supabaseAnonKey}`
+          },
+          body: JSON.stringify({ email, password }),
+          signal: authController.signal
+        });
+      } finally {
+        clearTimeout(authTimeout);
+      }
+
+      const authBody = await authResponse.json().catch(() => ({}));
+      if (!authResponse.ok) {
+        loginError.textContent = authBody.msg || authBody.error_description || "ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
         submitButton.disabled = false;
         submitButton.textContent = "লগইন";
         return;
       }
-      await showAdmin(authResult.data?.user);
+
+      await client.auth.setSession({
+        access_token: authBody.access_token,
+        refresh_token: authBody.refresh_token
+      });
+      await showAdmin(authBody.user);
     } catch (error) {
       loginError.textContent = error?.message === "Login timeout"
         ? "লগইন ১৫ সেকেন্ডে সম্পন্ন হয়নি। ইন্টারনেট সংযোগ বা Supabase server পরীক্ষা করুন।"
