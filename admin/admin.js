@@ -43,7 +43,11 @@
     submitButton.disabled = true;
     submitButton.textContent = "লগইন হচ্ছে...";
     try {
-      const { error } = await client.auth.signInWithPassword({ email, password });
+      const authResult = await Promise.race([
+        client.auth.signInWithPassword({ email, password }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Login timeout")), 15000))
+      ]);
+      const { error } = authResult;
       if (error) {
         if (error.message === "Failed to fetch") {
           loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
@@ -56,7 +60,9 @@
       }
       await showAdmin();
     } catch (error) {
-      loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
+      loginError.textContent = error?.message === "Login timeout"
+        ? "লগইন ১৫ সেকেন্ডে সম্পন্ন হয়নি। ইন্টারনেট সংযোগ বা Supabase server পরীক্ষা করুন।"
+        : "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
       submitButton.disabled = false;
       submitButton.textContent = "লগইন";
     }
