@@ -28,7 +28,7 @@
         client.auth.getSession(),
         new Promise((_, reject) => setTimeout(() => reject(new Error("Session lookup timeout")), 15000))
       ]);
-      if (data.session) await showAdmin();
+      if (data.session?.user) await showAdmin(data.session.user);
     } catch (error) {
       loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি।";
     }
@@ -58,7 +58,7 @@
         submitButton.textContent = "লগইন";
         return;
       }
-      await showAdmin();
+      await showAdmin(authResult.data?.user);
     } catch (error) {
       loginError.textContent = error?.message === "Login timeout"
         ? "লগইন ১৫ সেকেন্ডে সম্পন্ন হয়নি। ইন্টারনেট সংযোগ বা Supabase server পরীক্ষা করুন।"
@@ -73,21 +73,8 @@
     location.reload();
   });
 
-  async function showAdmin() {
-    let userResult;
-    try {
-      userResult = await Promise.race([
-        client.auth.getUser(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("User verification timeout")), 15000))
-      ]);
-    } catch (error) {
-      await client.auth.signOut();
-      loginError.textContent = "লগইন যাচাই করতে বেশি সময় লাগছে। পেজটি আবার খুলুন।";
-      loginForm.querySelector("button").disabled = false;
-      loginForm.querySelector("button").textContent = "লগইন";
-      return;
-    }
-    const user = userResult?.data?.user;
+  async function showAdmin(userOverride) {
+    const user = userOverride || null;
     if (!user) {
       loginError.textContent = "লগইন session পাওয়া যায়নি। আবার চেষ্টা করুন।";
       loginForm.querySelector("button").disabled = false;
@@ -150,10 +137,7 @@
     }
     loginScreen.hidden = true;
     adminApp.hidden = false;
-    await Promise.race([
-      loadArticles(),
-      new Promise((resolve) => setTimeout(resolve, 15000))
-    ]);
+    loadArticles().catch(() => {});
     const submitButton = loginForm.querySelector("button");
     submitButton.disabled = false;
     submitButton.textContent = "লগইন";
@@ -261,8 +245,7 @@
       alert("রিপোর্টার প্রকাশিত সংবাদ এডিট করতে পারবেন না।");
       return;
     }
-    const { data: userData } = await client.auth.getUser();
-    if (profile.role === "reporter" && data.author_id !== userData.user.id) {
+    if (profile.role === "reporter" && data.author_id !== currentUserId) {
       alert("এটি আপনার লেখা খসড়া নয়।");
       return;
     }
@@ -347,8 +330,7 @@
     } else {
       payload.slug = makeSlug(title);
       payload.published_at = status === "published" ? new Date().toISOString() : null;
-      const { data: userData } = await client.auth.getUser();
-      payload.author_id = userData.user.id;
+      payload.author_id = currentUserId;
       result = await client.from("articles").insert(payload);
     }
 
