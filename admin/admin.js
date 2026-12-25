@@ -43,44 +43,21 @@
     submitButton.disabled = true;
     submitButton.textContent = "লগইন হচ্ছে...";
     try {
-      const authController = new AbortController();
-      const authTimeout = setTimeout(() => authController.abort(), 15000);
-      let authResponse;
-      try {
-        authResponse = await fetch(`${config.supabaseUrl}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": config.supabaseAnonKey,
-            "Authorization": `Bearer ${config.supabaseAnonKey}`
-          },
-          body: JSON.stringify({ email, password }),
-          signal: authController.signal
-        });
-      } finally {
-        clearTimeout(authTimeout);
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) {
+        const messages = {
+          invalid_credentials: "ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
+          email_not_confirmed: "ইমেইল confirm করা হয়নি। Supabase-এ user-টি confirm করুন।"
+        };
+        loginError.textContent = messages[error.code] || error.message;
+      } else {
+        await showAdmin(data.user);
       }
-
-      const authBody = await authResponse.json().catch(() => ({}));
-      if (!authResponse.ok) {
-        loginError.textContent = authBody.msg || authBody.error_description || "ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
-        submitButton.disabled = false;
-        submitButton.textContent = "লগইন";
-        return;
-      }
-
-      await client.auth.setSession({
-        access_token: authBody.access_token,
-        refresh_token: authBody.refresh_token
-      });
-      await showAdmin(authBody.user);
     } catch (error) {
-      loginError.textContent = error?.message === "Login timeout"
-        ? "লগইন ১৫ সেকেন্ডে সম্পন্ন হয়নি। ইন্টারনেট সংযোগ বা Supabase server পরীক্ষা করুন।"
-        : "Supabase server-এর সাথে সংযোগ করা যায়নি। Project URL এবং network সংযোগ পরীক্ষা করুন।";
-      submitButton.disabled = false;
-      submitButton.textContent = "লগইন";
+      loginError.textContent = "Supabase server-এর সাথে সংযোগ করা যায়নি।";
     }
+    submitButton.disabled = false;
+    submitButton.textContent = "লগইন";
   });
 
   document.querySelector("#logout").addEventListener("click", async () => {
@@ -117,26 +94,11 @@
     }
     let { data: profileData, error: profileError } = profileResult;
 
-    if (profileError?.code === "PGRST116" || !profileData) {
-      const { data: createdProfile, error: createError } = await client
-        .from("profiles")
-        .insert({
-          id: user.id,
-          full_name: user.user_metadata?.full_name || user.email,
-          role: "reporter"
-        })
-        .select("full_name, role")
-        .single();
-      if (!createError) {
-        profileData = createdProfile;
-        profileError = null;
-      }
-    }
-
     if (profileError || !profileData) {
       await client.auth.signOut();
-      loginError.textContent =
-        "Staff profile পাওয়া যায়নি। Supabase SQL Editor-এ `supabase/staff_profiles.sql` চালান।";
+      loginError.textContent = profileError && profileError.code !== "PGRST116"
+        ? `Profile error: ${profileError.message}`
+        : "এই user-এর staff profile নেই। `supabase/staff_profiles.sql` চালান।";
       loginForm.querySelector("button").disabled = false;
       loginForm.querySelector("button").textContent = "লগইন";
       return;

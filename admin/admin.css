@@ -6,6 +6,7 @@
   --bg: #f5f6f2;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: #14232f; font-family: "Noto Sans Bengali", sans-serif; }
 button, input, select, textarea { font: inherit; }
 .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; }

@@ -25,17 +25,6 @@ grant select on table public.articles to anon;
 grant select, insert, update, delete on table public.articles to authenticated;
 grant select, insert on table public.profiles to authenticated;
 
-insert into public.profiles (id, full_name, role)
-select
-  users.id,
-  coalesce(users.raw_user_meta_data->>'full_name', users.email, ''),
-  'reporter'
-from auth.users users
-where not exists (
-  select 1 from public.profiles profiles
-  where profiles.id = users.id
-);
-
 create or replace function public.is_staff()
 returns boolean
 language sql
@@ -62,6 +51,7 @@ as $$
   );
 $$;
 
+-- New sign-ups must not become staff automatically.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -69,21 +59,9 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, full_name, role)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data->>'full_name', ''),
-    'reporter'
-  )
-  on conflict (id) do nothing;
   return new;
 end;
 $$;
-
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-after insert on auth.users
-for each row execute function public.handle_new_user();
 
 alter table public.profiles enable row level security;
 alter table public.articles enable row level security;
@@ -105,10 +83,7 @@ on public.articles for insert
 to authenticated
 with check (
   public.is_editor()
-  or (
-    author_id = auth.uid()
-    and status = 'draft'
-  )
+  or (public.is_staff() and author_id = auth.uid() and status = 'draft')
 );
 
 drop policy if exists "Editors can update articles" on public.articles;
@@ -149,13 +124,6 @@ to authenticated
 using (id = auth.uid());
 
 drop policy if exists "Users can create own reporter profile" on public.profiles;
-create policy "Users can create own reporter profile"
-on public.profiles for insert
-to authenticated
-with check (
-  id = auth.uid()
-  and role = 'reporter'
-);
 
 insert into storage.buckets (id, name, public)
 values ('news-images', 'news-images', true)
