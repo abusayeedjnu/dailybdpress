@@ -22,13 +22,13 @@
   $("#big").onclick = () => { size = Math.min(130, size + 10); save("size", size); apply(); };
   $("#dark").onclick = () => save("dark", root.classList.toggle("dark") ? "1" : "0");
   $("#today").textContent = new Date().toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  $("#year").textContent = new Date().toLocaleDateString("bn-BD", { year: "numeric" });
+  if ($("#year")) $("#year").textContent = new Date().toLocaleDateString("bn-BD", { year: "numeric" });
   document.querySelectorAll(".nv a").forEach((a) => {
     if (!q.get("page") && !q.get("q") && !q.get("all") && new URL(a.href).searchParams.get("category") === q.get("category")) a.classList.add("on");
   });
   const host = location.hostname.replace(/-/g, "--").replace(/\./g, "-");
   $("#en").href = `https://${host}.translate.goog${location.pathname}?_x_tr_sl=bn&_x_tr_tl=en`;
-  $(".ls").onclick = () => {
+  if ($(".ls")) $(".ls").onclick = () => {
     const synth = window.speechSynthesis;
     const voice = synth?.getVoices().find((v) => v.lang.startsWith("bn"));
     if (!voice) return alert("এই ডিভাইসে বাংলা ভয়েস পাওয়া যায়নি।");
@@ -122,6 +122,8 @@
     });
     document.querySelectorAll(".dv").forEach((el) => put(el, real.find((a) => a.district === el.querySelector("b").textContent)));
   }
+
+  if ($("#article-title")) return; // article page: only the shared header is needed
 
   const inner = q.get("page") || q.get("category") || q.get("q") || q.get("all");
   if (inner) {
