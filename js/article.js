@@ -14,7 +14,7 @@
     }
     const { data, error } = await client
       .from("articles")
-      .select("title,excerpt,content,category,image_url,published_at")
+      .select("title,excerpt,content,category,image_url,video_url,district,published_at")
       .eq("slug", slug)
       .eq("status", "published")
       .single();
@@ -27,7 +27,13 @@
     document.querySelector("#article-title").textContent = data.title;
     document.querySelector("#article-excerpt").textContent = data.excerpt;
     document.querySelector("#article-content").textContent = data.content;
-    if (data.image_url) document.querySelector("#article-image").src = data.image_url;
+    if (data.image_url) { const img = document.querySelector("#article-image"); img.src = data.image_url; img.alt = data.title; img.hidden = false; }
+    document.querySelector("#article-date").textContent = new Date(data.published_at).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+    const yt = data.video_url?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+    if (yt) { const v = document.querySelector("#article-video"); v.src = `https://www.youtube.com/embed/${yt[1]}`; v.hidden = false; }
+    const share = document.querySelector("#share");
+    share.hidden = false;
+    share.onclick = () => navigator.share ? navigator.share({ title: data.title, url: location.href }).catch(() => {}) : navigator.clipboard.writeText(location.href).then(() => (share.textContent = "লিঙ্ক কপি হয়েছে"));
   }
 
   function showUnavailable() {

@@ -23,8 +23,11 @@
     <span id="article-category" class="tag"></span>
     <h1 id="article-title">সংবাদ লোড হচ্ছে...</h1>
     <p id="article-excerpt" class="excerpt"></p>
-    <img id="article-image" alt="">
+    <p id="article-date"></p>
+    <img id="article-image" alt="" hidden>
+    <iframe id="article-video" title="ভিডিও" allowfullscreen hidden style="width:100%;aspect-ratio:16/9;border:0"></iframe>
     <div id="article-content" class="content"></div>
+    <button id="share" type="button" hidden>শেয়ার করুন</button>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>

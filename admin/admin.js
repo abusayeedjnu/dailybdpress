@@ -115,9 +115,19 @@
     loginScreen.hidden = true;
     adminApp.hidden = false;
     loadArticles().catch(() => {});
+    if (profile.role !== "reporter") {
+      document.querySelector('[data-view="inbox"]').hidden = false;
+      loadInbox();
+    }
     const submitButton = loginForm.querySelector("button");
     submitButton.disabled = false;
     submitButton.textContent = "লগইন";
+  }
+
+  async function loadInbox() {
+    const { data, error } = await client.from("submissions").select("*").order("created_at", { ascending: false }).limit(200);
+    document.querySelector("#inbox-table").innerHTML = error ? "" : data.map((x) =>
+      `<tr><td>${x.kind === "tip" ? "খবর" : "নিউজলেটার"}</td><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.contact)}</td><td>${escapeHtml(x.message)}</td></tr>`).join("");
   }
 
   async function loadArticles() {
@@ -185,7 +195,7 @@
   function openView(view) {
     document.querySelectorAll(".view").forEach((element) => { element.hidden = true; });
     document.querySelectorAll(".nav-item").forEach((element) => { element.classList.remove("active"); });
-    const mapping = { dashboard: "ড্যাশবোর্ড", articles: "সংবাদ তালিকা", create: "নতুন সংবাদ" };
+    const mapping = { dashboard: "ড্যাশবোর্ড", articles: "সংবাদ তালিকা", create: "নতুন সংবাদ", inbox: "ইনবক্স" };
     document.querySelector("#view-title").textContent = mapping[view];
     document.querySelector(`#${view}-view`).hidden = false;
     const nav = document.querySelector(`.nav-item[data-view="${view}"]`);
@@ -206,7 +216,7 @@
     if (editId) await editArticle(editId);
     if (deleteId && confirm("এই সংবাদটি মুছে ফেলবেন?")) {
       const article = articles.find((item) => item.id === deleteId);
-      const { error } = await client.from("articles").delete().eq("id", deleteId);
+      const { error } = await client.from("articles").delete().eq("id", deleteId).select("id").single();
       if (error) alert(error.message);
       else {
         if (article?.image_url) await deleteStoredImage(article.image_url);
@@ -231,6 +241,8 @@
     document.querySelector("#category").value = data.category;
     document.querySelector("#status").value = data.status;
     document.querySelector("#excerpt").value = data.excerpt;
+    document.querySelector("#district").value = data.district || "";
+    document.querySelector("#video").value = data.video_url || "";
     document.querySelector("#content").value = data.content;
     document.querySelector("#article-form").dataset.imagePath = getStoredImagePath(data.image_url);
     document.querySelector("#image-preview").innerHTML = data.image_url ? `<img src="${escapeAttribute(data.image_url)}" alt="">` : "";
@@ -288,6 +300,8 @@
       content: document.querySelector("#content").value.trim(),
       category: document.querySelector("#category").value,
       status,
+      district: document.querySelector("#district").value.trim() || null,
+      video_url: document.querySelector("#video").value.trim() || null,
       updated_at: new Date().toISOString()
     };
     if (imageUrl) payload.image_url = imageUrl;
@@ -299,7 +313,7 @@
       if (status === "published" && existing?.status !== "published") {
         payload.published_at = new Date().toISOString();
       }
-      result = await client.from("articles").update(payload).eq("id", id);
+      result = await client.from("articles").update(payload).eq("id", id).select("id").single();
       if (!result.error && imageUrl) {
         const oldPath = document.querySelector("#article-form").dataset.imagePath;
         if (oldPath) await client.storage.from("news-images").remove([oldPath]);
@@ -338,7 +352,7 @@
 
   function makeSlug(title) {
     const random = Date.now().toString(36);
-    const base = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+    const base = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
     return `${base || "news"}-${random}`;
   }
 

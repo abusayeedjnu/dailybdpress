@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/images/dailybdpress-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=fix1">
+  <link rel="stylesheet" href="admin.css?v=2">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -28,6 +28,7 @@
         <button class="nav-item active" data-view="dashboard">ড্যাশবোর্ড</button>
         <button class="nav-item" data-view="articles">সংবাদ তালিকা</button>
         <button class="nav-item" data-view="create">নতুন সংবাদ</button>
+        <button class="nav-item" data-view="inbox" hidden>ইনবক্স</button>
       </nav>
       <button id="logout" class="logout">লগআউট</button>
     </aside>
@@ -63,10 +64,11 @@
           <label>শিরোনাম<input id="title" required maxlength="200"></label>
           <div class="form-grid">
             <label>বিভাগ<select id="category">
-              <option>বাংলাদেশ</option><option>রাজনীতি</option><option>জেলার খবর</option><option>বাণিজ্য</option><option>বিশ্ব</option><option>খেলা</option><option>প্রযুক্তি</option><option>বিনোদন</option><option>মতামত</option>
+              <option>বাংলাদেশ</option><option>রাজনীতি</option><option>জেলার খবর</option><option>বাণিজ্য</option><option>বিশ্ব</option><option>খেলা</option><option>প্রযুক্তি</option><option>বিনোদন</option><option>মতামত</option><option>যাচাই</option><option>প্রবাস</option><option>ভিডিও</option>
             </select></label>
             <label>অবস্থা<select id="status"><option value="draft">খসড়া</option><option value="published">প্রকাশিত</option></select></label>
           </div>
+          <div class="form-grid"><label>জেলা (ঐচ্ছিক)<input id="district" maxlength="50"></label><label>YouTube লিঙ্ক (ঐচ্ছিক)<input id="video" type="url" pattern="https://.*"></label></div>
           <label>সংক্ষিপ্ত সারসংক্ষেপ<textarea id="excerpt" rows="3" maxlength="500"></textarea></label>
           <label>সম্পূর্ণ সংবাদ<textarea id="content" rows="12" required></textarea></label>
           <label>ছবি<input id="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -74,11 +76,12 @@
           <div class="form-actions"><button type="button" id="cancel-edit" class="secondary">বাতিল</button><button type="submit">সংরক্ষণ করুন</button></div>
         </form>
       </section>
+      <section id="inbox-view" class="view" hidden><div class="table-wrap"><table><thead><tr><th>ধরন</th><th>নাম</th><th>যোগাযোগ</th><th>বার্তা</th></tr></thead><tbody id="inbox-table"></tbody></table></div></section>
     </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
-  <script src="admin.js?v=fix1"></script>
+  <script src="admin.js?v=2"></script>
 </body>
 </html>
