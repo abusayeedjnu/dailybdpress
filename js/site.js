@@ -21,13 +21,10 @@
   $("#small").onclick = () => { size = Math.max(90, size - 10); save("size", size); apply(); };
   $("#big").onclick = () => { size = Math.min(130, size + 10); save("size", size); apply(); };
   $("#dark").onclick = () => save("dark", root.classList.toggle("dark") ? "1" : "0");
-  $("#today").textContent = new Date().toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   if ($("#year")) $("#year").textContent = new Date().toLocaleDateString("bn-BD", { year: "numeric" });
   document.querySelectorAll(".nv a").forEach((a) => {
     if (!q.get("page") && !q.get("q") && !q.get("all") && new URL(a.href).searchParams.get("category") === q.get("category")) a.classList.add("on");
   });
-  const host = location.hostname.replace(/-/g, "--").replace(/\./g, "-");
-  $("#en").href = `https://${host}.translate.goog${location.pathname}?_x_tr_sl=bn&_x_tr_tl=en`;
   if ($(".ls")) $(".ls").onclick = () => {
     const synth = window.speechSynthesis;
     const voice = synth?.getVoices().find((v) => v.lang.startsWith("bn"));
