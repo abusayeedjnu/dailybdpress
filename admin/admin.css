@@ -68,3 +68,5 @@ td { font-size: 14px; }
   .toolbar { align-items: stretch; flex-direction: column; }
   .toolbar input { width: 100%; }
 }
+
+.view h2{margin:24px 0 10px;font-size:20px}#log-user,#log-date{padding:10px;font:inherit;border:1px solid #ccc;border-radius:8px}#user-form{margin-bottom:20px}

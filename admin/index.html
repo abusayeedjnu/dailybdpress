@@ -7,7 +7,7 @@
   <link rel="icon" href="../assets/images/dailybdpress-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=2">
+  <link rel="stylesheet" href="admin.css?v=3">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -29,6 +29,8 @@
         <button class="nav-item" data-view="articles">সংবাদ তালিকা</button>
         <button class="nav-item" data-view="create">নতুন সংবাদ</button>
         <button class="nav-item" data-view="inbox" hidden>ইনবক্স</button>
+        <button class="nav-item" data-view="logs">কার্যকলাপ লগ</button>
+        <button class="nav-item" data-view="users" hidden>ব্যবহারকারী</button>
       </nav>
       <button id="logout" class="logout">লগআউট</button>
     </aside>
@@ -45,6 +47,8 @@
           <article><span>প্রকাশিত</span><strong id="stat-published">0</strong></article>
           <article><span>খসড়া</span><strong id="stat-draft">0</strong></article>
         </div>
+        <h2>সাম্প্রতিক সংবাদ</h2><div class="table-wrap"><table><thead><tr><th>শিরোনাম</th><th>বিভাগ</th><th>অবস্থা</th><th>আপডেট</th></tr></thead><tbody id="recent-news"></tbody></table></div>
+        <h2>সাম্প্রতিক কার্যকলাপ</h2><div class="table-wrap"><table><thead><tr><th>সময়</th><th>ব্যবহারকারী</th><th>কাজ</th><th>বিবরণ</th></tr></thead><tbody id="recent-log"></tbody></table></div>
       </section>
 
       <section id="articles-view" class="view" hidden>
@@ -76,12 +80,15 @@
           <div class="form-actions"><button type="button" id="cancel-edit" class="secondary">বাতিল</button><button type="submit">সংরক্ষণ করুন</button></div>
         </form>
       </section>
+      <section id="logs-view" class="view" hidden><div class="toolbar"><select id="log-user"><option value="">সব ব্যবহারকারী</option></select><input id="log-date" type="date"></div><div class="table-wrap"><table><thead><tr><th>সময়</th><th>ব্যবহারকারী</th><th>কাজ</th><th>বিবরণ</th></tr></thead><tbody id="log-table"></tbody></table></div></section>
+      <section id="users-view" class="view" hidden><form id="user-form" class="article-form"><div class="form-grid"><label>ইমেইল<input id="u-email" type="email" required></label><label>নাম<input id="u-name" required maxlength="100"></label><label>ভূমিকা<select id="u-role"><option value="reporter">Reporter</option><option value="editor">Editor</option><option value="admin">Admin</option></select></label><label>অবস্থা<select id="u-active"><option value="true">সক্রিয়</option><option value="false">বন্ধ</option></select></label></div><div class="form-actions"><button type="submit">সংরক্ষণ করুন</button></div></form><div class="table-wrap"><table><thead><tr><th>নাম</th><th>ইমেইল</th><th>ভূমিকা</th><th>অবস্থা</th><th></th></tr></thead><tbody id="user-table"></tbody></table></div></section>
       <section id="inbox-view" class="view" hidden><div class="table-wrap"><table><thead><tr><th>ধরন</th><th>নাম</th><th>যোগাযোগ</th><th>বার্তা</th></tr></thead><tbody id="inbox-table"></tbody></table></div></section>
     </main>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="../js/supabase-config.js"></script>
-  <script src="admin.js?v=3"></script>
+  <script src="extra.js?v=1"></script>
+  <script src="admin.js?v=4"></script>
 </body>
 </html>

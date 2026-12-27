@@ -44,6 +44,7 @@
     submitButton.textContent = "লগইন হচ্ছে...";
     try {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (!error) await client.rpc("log_session", { a: "login" });
       if (error) {
         const messages = {
           invalid_credentials: "ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
@@ -61,6 +62,7 @@
   });
 
   document.querySelector("#logout").addEventListener("click", async () => {
+    await client.rpc("log_session", { a: "logout" });
     await client.auth.signOut();
     location.reload();
   });
@@ -80,7 +82,7 @@
       profileResult = await Promise.race([
         client
           .from("profiles")
-          .select("full_name, role")
+          .select("full_name, role, active")
           .eq("id", user.id)
           .single(),
         new Promise((_, reject) => setTimeout(() => reject(new Error("Profile lookup timeout")), 15000))
@@ -94,6 +96,13 @@
     }
     let { data: profileData, error: profileError } = profileResult;
 
+    if (profileData && !profileData.active) {
+      await client.auth.signOut();
+      loginError.textContent = "এই অ্যাকাউন্টটি বন্ধ করা আছে।";
+      loginForm.querySelector("button").disabled = false;
+      loginForm.querySelector("button").textContent = "লগইন";
+      return;
+    }
     if (profileError || !profileData) {
       await client.auth.signOut();
       loginError.textContent = profileError && profileError.code !== "PGRST116"
@@ -115,6 +124,7 @@
     loginScreen.hidden = true;
     adminApp.hidden = false;
     loadArticles().catch(() => {});
+    window.adminExtra(client, profile);
     if (profile.role !== "reporter") {
       document.querySelector('[data-view="inbox"]').hidden = false;
       loadInbox();
@@ -160,6 +170,7 @@
       }
       articles = data || [];
       updateStats();
+      renderRecent();
       renderTable();
     } catch (error) {
       alert("সংবাদ তালিকা লোড করা যায়নি। পরে আবার চেষ্টা করুন।");
@@ -170,6 +181,11 @@
     document.querySelector("#stat-total").textContent = articles.length;
     document.querySelector("#stat-published").textContent = articles.filter((item) => item.status === "published").length;
     document.querySelector("#stat-draft").textContent = articles.filter((item) => item.status === "draft").length;
+  }
+
+  function renderRecent() {
+    document.querySelector("#recent-news").innerHTML = articles.slice(0, 6).map((a) =>
+      `<tr><td>${escapeHtml(a.title)}</td><td>${escapeHtml(a.category)}</td><td>${a.status === "published" ? "প্রকাশিত" : "খসড়া"}</td><td>${new Date(a.updated_at).toLocaleString("bn-BD")}</td></tr>`).join("");
   }
 
   function renderTable() {
@@ -213,7 +229,7 @@
   function openView(view) {
     document.querySelectorAll(".view").forEach((element) => { element.hidden = true; });
     document.querySelectorAll(".nav-item").forEach((element) => { element.classList.remove("active"); });
-    const mapping = { dashboard: "ড্যাশবোর্ড", articles: "সংবাদ তালিকা", create: "নতুন সংবাদ", inbox: "ইনবক্স" };
+    const mapping = { dashboard: "ড্যাশবোর্ড", articles: "সংবাদ তালিকা", create: "নতুন সংবাদ", inbox: "ইনবক্স", logs: "কার্যকলাপ লগ", users: "ব্যবহারকারী" };
     document.querySelector("#view-title").textContent = mapping[view];
     document.querySelector(`#${view}-view`).hidden = false;
     const nav = document.querySelector(`.nav-item[data-view="${view}"]`);
