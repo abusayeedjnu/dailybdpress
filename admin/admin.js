@@ -127,7 +127,25 @@
   async function loadInbox() {
     const { data, error } = await client.from("submissions").select("*").order("created_at", { ascending: false }).limit(200);
     document.querySelector("#inbox-table").innerHTML = error ? "" : data.map((x) =>
-      `<tr><td>${x.kind === "tip" ? "খবর" : "নিউজলেটার"}</td><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.contact)}</td><td>${escapeHtml(x.message)}</td></tr>`).join("");
+      `<tr><td>${x.kind === "tip" ? "খবর" : "নিউজলেটার"}</td><td>${escapeHtml(x.name)}</td><td>${escapeHtml(x.contact)}</td><td>${escapeHtml(x.message)}<br><small>${new Date(x.created_at).toLocaleString("bn-BD")}</small> <button class="row-action danger" type="button" data-drop="${x.id}">মুছুন</button></td></tr>`).join("");
+  }
+
+  document.querySelector("#inbox-table").addEventListener("click", async (event) => {
+    const id = event.target.dataset.drop;
+    if (!id || !confirm("এই বার্তাটি মুছে ফেলবেন?")) return;
+    const { error } = await client.from("submissions").delete().eq("id", id);
+    if (error) alert(error.message); else loadInbox();
+  });
+
+  async function shrink(file) {
+    try {
+      const img = await createImageBitmap(file), k = Math.min(1, 1600 / img.width);
+      const c = document.createElement("canvas");
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((r) => c.toBlob(r, "image/webp", 0.82));
+      return blob && blob.type === "image/webp" && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, ".webp"), { type: blob.type }) : file;
+    } catch { return file; }
   }
 
   async function loadArticles() {
@@ -259,7 +277,8 @@
     const id = document.querySelector("#article-id").value;
     let imageUrl = null;
     let uploadedPath = null;
-    const imageFile = document.querySelector("#image").files[0];
+    const picked = document.querySelector("#image").files[0];
+    const imageFile = picked && await shrink(picked);
 
     if (imageFile) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(imageFile.type)) {

@@ -64,15 +64,21 @@
       button.disabled = true;
       const { error } = await client.from("submissions").insert({ kind: key, ...Object.fromEntries(new FormData(f)) });
       button.disabled = false;
-      f.querySelector("[role=status]").textContent = error ? "পাঠানো যায়নি। আবার চেষ্টা করুন।" : "ধন্যবাদ! আমরা পেয়েছি।";
+      f.querySelector("[role=status]").textContent = error?.message.includes("rate_limit") ? "অনেকবার পাঠানো হয়েছে। কিছুক্ষণ পরে চেষ্টা করুন।" : error ? "পাঠানো যায়নি। আবার চেষ্টা করুন।" : "ধন্যবাদ! আমরা পেয়েছি।";
       if (!error) f.reset();
     });
   }
 
-  async function showNews() {
+  function showSaved() {
+    let list = [];
+    try { list = JSON.parse(load("saved")) || []; } catch {}
+    main.innerHTML = '<h1 class="pg">সংরক্ষিত খবর</h1>' + (list.length ? list.map((a) => `<article class="bx c"><h3><a href="${link(a)}">${esc(a.title)}</a></h3></article>`).join("") : message("এখনো কোনো খবর সংরক্ষণ করা হয়নি।"));
+  }
+
+  async function showNews(limit = 12) {
     const category = q.get("category"), term = q.get("q")?.trim();
     let query = client.from("articles").select("title,slug,excerpt,category,district,image_url,published_at")
-      .eq("status", "published").order("published_at", { ascending: false }).limit(60);
+      .eq("status", "published").order("published_at", { ascending: false }).limit(limit + 1);
     if (category) query = query.eq("category", category);
     if (term) query = query.ilike("title", `%${term.replace(/[\\%_]/g, "\\$&")}%`);
     const { data, error } = await query;
@@ -80,7 +86,22 @@
     const heading = term ? `“${term}” খোঁজার ফলাফল` : category;
     const head = heading ? `<h1 class="pg">${esc(heading)}</h1>` : "";
     if (!data.length) { main.innerHTML = head + message("এখনো কোনো সংবাদ প্রকাশিত হয়নি।"); return; }
-    main.innerHTML = (head || '<h1 class="pg">সব আপডেট</h1>') + data.map(card).join("");
+    main.innerHTML = (head || '<h1 class="pg">সব আপডেট</h1>') + data.slice(0, limit).map(card).join("");
+    if (data.length > limit) {
+      main.insertAdjacentHTML("beforeend", '<div class="pg more"><button class="bt" type="button">আরও দেখুন</button></div>');
+      main.querySelector(".more button").onclick = () => showNews(limit + 12);
+    }
+  }
+
+  function ticker(items) {
+    let bar = $(".brk");
+    if (!bar) {
+      $(".p > .nv").insertAdjacentHTML("afterend", '<div class="w"><div class="brk"><b>ব্রেকিং নিউজ</b><div><p></p></div></div></div>');
+      bar = $(".brk");
+    }
+    const track = bar.querySelector("p");
+    track.innerHTML = items.map(([href, title]) => `<a href="${esc(href)}">${esc(title)}</a>`).join("");
+    track.style.animationDuration = `${Math.max(20, items.reduce((n, x) => n + x[1].length, 0) / 6)}s`;
   }
 
   // The home page keeps its designed layout; newly published news replaces demo items from the top.
@@ -101,6 +122,8 @@
       if (img && a.image_url) img.src = a.image_url;
       const tag = el.querySelector(".tg");
       if (tag) tag.textContent = a.category;
+      const clock = el.querySelector(":scope > i");
+      if (clock) clock.textContent = new Date(a.published_at).toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" });
       const time = el.querySelector("span.m");
       if (time) time.textContent = when(a);
     };
@@ -113,7 +136,10 @@
       $(".lead p").textContent = lead.excerpt || "";
     }
     fill("article.c", real.slice(1));
-    fill(".tl", real);
+    fill(".tl", real.length > 4 ? real.slice(4) : real);
+    const check = of("যাচাই")[0], claim = $(".sd .vd")?.previousElementSibling?.querySelector("a");
+    if (check && claim) { claim.href = link(check); claim.textContent = check.title; $(".sd .vd").style.display = "none"; }
+    if (real.length) ticker(real.slice(0, 8).map((a) => [link(a), a.title]));
     fill(".vg article", of("ভিডিও"));
     fill(".op .mi", of("মতামত"));
     document.querySelectorAll(".t3").forEach((box) => {
@@ -132,7 +158,9 @@
     main.hidden = false;
     main.innerHTML = message("লোড হচ্ছে...");
   }
-  if (q.get("page")) showPage(q.get("page"));
+  if (!inner) ticker([...document.querySelectorAll(".bf")].map((e) => [e.getAttribute("href"), e.querySelector("span:last-child").textContent]));
+  if (q.get("page") === "saved") showSaved();
+  else if (q.get("page")) showPage(q.get("page"));
   else if (!client) { if (inner) main.innerHTML = message("সংযোগ করা যায়নি। পেজটি আবার খুলুন।"); }
   else if (inner) showNews();
   else fillHome();

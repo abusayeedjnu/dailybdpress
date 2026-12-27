@@ -14,7 +14,7 @@
     }
     const { data, error } = await client
       .from("articles")
-      .select("title,excerpt,content,category,image_url,video_url,district,published_at")
+      .select("title,excerpt,content,category,image_url,video_url,district,published_at,updated_at")
       .eq("slug", slug)
       .eq("status", "published")
       .single();
@@ -29,6 +29,42 @@
     document.querySelector("#article-content").textContent = data.content;
     if (data.image_url) { const img = document.querySelector("#article-image"); img.src = data.image_url; img.alt = data.title; img.hidden = false; }
     document.querySelector("#article-date").textContent = new Date(data.published_at).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+    const day = (d) => new Date(d).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+    if (day(data.updated_at) !== day(data.published_at)) document.querySelector("#article-date").textContent += ` · হালনাগাদ: ${day(data.updated_at)}`;
+    document.querySelector('meta[name="description"]').content = data.excerpt || data.title;
+    const url = encodeURIComponent(location.href);
+    document.querySelector("#fb").href = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+    document.querySelector("#wa").href = `https://wa.me/?text=${encodeURIComponent(data.title + " " + location.href)}`;
+    document.querySelector("#tools").hidden = false;
+    const save = document.querySelector("#save");
+    const read = () => { try { return JSON.parse(localStorage.getItem("saved")) || []; } catch { return []; } };
+    const mark = () => (save.textContent = read().some((x) => x.slug === slug) ? "সংরক্ষিত ✓" : "সংরক্ষণ করুন");
+    save.onclick = () => {
+      const list = read(), rest = list.filter((x) => x.slug !== slug);
+      if (rest.length === list.length) rest.unshift({ slug, title: data.title });
+      try { localStorage.setItem("saved", JSON.stringify(rest)); } catch {}
+      mark();
+    };
+    mark();
+    document.querySelector("#listen").onclick = () => {
+      const synth = window.speechSynthesis, voice = synth?.getVoices().find((v) => v.lang.startsWith("bn"));
+      if (!voice) return alert("এই ডিভাইসে বাংলা ভয়েস পাওয়া যায়নি।");
+      if (synth.speaking) return synth.cancel();
+      const u = new SpeechSynthesisUtterance(`${data.title}। ${data.content}`);
+      u.voice = voice; u.lang = voice.lang; synth.speak(u);
+    };
+    client.from("articles").select("title,slug").eq("status", "published").eq("category", data.category).neq("slug", slug)
+      .order("published_at", { ascending: false }).limit(4).then(({ data: more }) => {
+        if (!more?.length) return;
+        const box = document.querySelector("#related");
+        more.forEach((x) => {
+          const l = document.createElement("a");
+          l.href = `article.html?slug=${encodeURIComponent(x.slug)}`;
+          l.textContent = x.title;
+          box.append(l);
+        });
+        box.hidden = false;
+      });
     const yt = data.video_url?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
     if (yt) { const v = document.querySelector("#article-video"); v.src = `https://www.youtube.com/embed/${yt[1]}`; v.hidden = false; }
     const share = document.querySelector("#share");
