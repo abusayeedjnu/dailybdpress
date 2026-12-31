@@ -75,7 +75,8 @@
             </select></label>
             <label>অবস্থা<select id="status"><option value="draft">খসড়া</option><option value="published">প্রকাশিত</option></select></label>
           </div>
-          <div class="form-grid"><label>জেলা (ঐচ্ছিক)<input id="district" maxlength="50"></label><label>YouTube লিঙ্ক (ঐচ্ছিক)<input id="video" type="url" pattern="https://.*"></label></div>
+          <div class="form-grid"><label>জেলা (ঐচ্ছিক)<input id="district" maxlength="50"></label><label>প্রতিবেদক / প্রতিনিধি<input id="reporter" maxlength="100" placeholder="যেমন: নিজস্ব প্রতিবেদক বা বরিশাল প্রতিনিধি"></label><label>YouTube লিঙ্ক (ঐচ্ছিক)<input id="video" type="url" pattern="https://.*"></label></div>
+          <div class="form-grid"><label>হোমপেজে অবস্থান<select id="placement"><option value="">সাধারণ খবর</option><option value="lead">প্রধান (বড়) খবর</option><option value="top">শীর্ষ ৩ ফিচার</option></select></label><label><span><input id="breaking" type="checkbox" style="width:auto"> ব্রেকিং নিউজে দেখান</span></label></div>
           <label>সংক্ষিপ্ত সারসংক্ষেপ<textarea id="excerpt" rows="3" maxlength="500"></textarea></label>
           <label>সম্পূর্ণ সংবাদ<textarea id="content" rows="12" required></textarea></label>
           <label>ছবি<input id="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -93,6 +94,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="extra.js?v=2"></script>
-  <script src="admin.js?v=8"></script>
+  <script src="admin.js?v=10"></script>
 </body>
 </html>

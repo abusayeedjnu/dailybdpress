@@ -4,7 +4,7 @@
   const q = new URLSearchParams(location.search);
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const link = (a) => `article.html?slug=${encodeURIComponent(a.slug)}`;
-  const when = (a) => new Date(a.published_at).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+  const when = (a) => new Date(a.published_at).toLocaleString("bn-BD", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
   const card = (a) => `<article class="bx c">${a.image_url ? `<img src="${esc(a.image_url)}" alt="" loading="lazy">` : ""}
     <span class="tag">${esc(a.category)}${a.district ? " · " + esc(a.district) : ""}</span>
     <h3><a href="${link(a)}">${esc(a.title)}</a></h3><span class="m">${when(a)}</span></article>`;
@@ -113,10 +113,13 @@
 
   // The home page keeps its designed layout; newly published news replaces demo items from the top.
   async function fillHome() {
-    const { data } = await client.from("articles").select("title,slug,excerpt,category,district,image_url,published_at")
-      .eq("status", "published").order("published_at", { ascending: false }).limit(200);
+    const fields = "title,slug,excerpt,category,district,image_url,published_at,placement,breaking";
+    const published = () => client.from("articles").select(fields).eq("status", "published").order("published_at", { ascending: false });
+    // Editor-selected items are fetched separately so they are found however old they are.
+    const [{ data }, { data: chosen }] = await Promise.all([published().limit(200), published().or("placement.not.is.null,breaking.eq.true").limit(100)]);
     if (!data) return;
     const real = data.filter((a) => !a.slug.startsWith("demo-"));
+    const picked = chosen || [];
     const of = (c) => real.filter((a) => a.category === c);
     const put = (el, a) => {
       if (!el || !a) return;
@@ -136,17 +139,23 @@
     };
     const fill = (selector, list) => document.querySelectorAll(selector).forEach((el, i) => put(el, list[i]));
     fill(".bf", real);
-    const lead = real[0];
+    // The big story and the three below it are the editor's choice; empty places take the newest news.
+    const lead = picked.find((a) => a.placement === "lead") || real.find((a) => !a.placement);
+    const top = picked.filter((a) => a.placement === "top").slice(0, 3);
+    const used = new Set([lead, ...top].filter(Boolean).map((a) => a.slug));
+    const rest = real.filter((a) => !used.has(a.slug));
+    while (top.length < 3 && rest.length) top.push(rest.shift());
     if (lead) {
       put($(".lead"), lead);
       $(".lead .tag").textContent = lead.category;
       $(".lead p").textContent = lead.excerpt || "";
     }
-    fill("article.c", real.slice(1));
-    fill(".tl", real.length > 4 ? real.slice(4) : real);
+    fill("article.c", top);
+    fill(".tl", rest.length ? rest : real);
     const check = of("যাচাই")[0], claim = $(".sd .vd")?.previousElementSibling?.querySelector("a");
     if (check && claim) { claim.href = link(check); claim.textContent = check.title; $(".sd .vd").style.display = "none"; }
-    if (real.length) ticker(real.slice(0, 8).map((a) => [link(a), a.title]));
+    const urgent = picked.filter((a) => a.breaking).slice(0, 8);
+    if (urgent.length) ticker(urgent.map((a) => [link(a), a.title]));
     fill(".vg article", of("ভিডিও"));
     fill(".op .mi", of("মতামত"));
     document.querySelectorAll(".t3").forEach((box) => {
@@ -165,7 +174,6 @@
     main.hidden = false;
     main.innerHTML = message("লোড হচ্ছে...");
   }
-  if (!inner) ticker([...document.querySelectorAll(".bf")].map((e) => [e.getAttribute("href"), e.querySelector("span:last-child").textContent]));
   if (q.get("page") === "saved") showSaved();
   else if (q.get("page")) { showPage(q.get("page")); if (client && ["about", "policy", "privacy"].includes(q.get("page"))) loadPage(q.get("page")); }
   else if (!client) { if (inner) main.innerHTML = message("সংযোগ করা যায়নি। পেজটি আবার খুলুন।"); }

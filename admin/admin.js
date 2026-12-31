@@ -215,6 +215,22 @@
   document.querySelector("#article-search").addEventListener("input", renderTable);
   document.querySelector("#status-filter").addEventListener("change", renderTable);
 
+  // One-click publish asks where the story should appear.
+  function askPublish(question, item) {
+    const box = document.createElement("dialog");
+    box.innerHTML = `<form method="dialog" class="article-form"><p></p><label>হোমপেজে অবস্থান<select name="placement"><option value="">সাধারণ খবর</option><option value="lead">প্রধান (বড়) খবর</option><option value="top">শীর্ষ ৩ ফিচার</option></select></label><label><span><input name="breaking" type="checkbox" style="width:auto"> ব্রেকিং নিউজে দেখান</span></label><div class="form-actions"><button value="no" class="secondary">বাতিল</button><button value="yes">প্রকাশ করুন</button></div></form>`;
+    box.querySelector("p").textContent = question;
+    const form = box.querySelector("form");
+    form.elements.placement.value = item.placement || "";
+    form.elements.breaking.checked = !!item.breaking;
+    document.body.append(box);
+    box.showModal();
+    return new Promise((resolve) => box.addEventListener("close", () => {
+      resolve(box.returnValue === "yes" && { placement: form.elements.placement.value || null, breaking: form.elements.breaking.checked });
+      box.remove();
+    }));
+  }
+
   async function toggleStatus(id, button) {
     const item = articles.find((a) => a.id === id);
     if (!item) return;
@@ -223,10 +239,11 @@
     const question = !publish ? "সংবাদটি সাইট থেকে সরিয়ে খসড়ায় নেবেন?"
       : flagged ? "এই খসড়ায় সতর্কতা (⚠️) আছে। সূত্রের সাথে যাচাই করেছেন? প্রকাশ করবেন?"
       : "সংবাদটি প্রকাশ করবেন?";
-    if (!confirm(question)) return;
+    const choice = publish ? await askPublish(question, item) : confirm(question) && {};
+    if (!choice) return;
     button.disabled = true;
     const now = new Date().toISOString();
-    const payload = { status: publish ? "published" : "draft", published_at: publish ? now : null, updated_at: now };
+    const payload = { status: publish ? "published" : "draft", published_at: publish ? now : null, updated_at: now, ...choice };
     if (publish && flagged) payload.title = item.title.replace(/^⚠️\s*/, "");
     const { error } = await client.from("articles").update(payload).eq("id", id).select("id").single();
     if (error) { alert(error.message); button.disabled = false; }
@@ -302,6 +319,9 @@
     document.querySelector("#status").value = data.status;
     document.querySelector("#excerpt").value = data.excerpt;
     document.querySelector("#district").value = data.district || "";
+    document.querySelector("#placement").value = data.placement || "";
+    document.querySelector("#reporter").value = data.reporter || "";
+    document.querySelector("#breaking").checked = !!data.breaking;
     document.querySelector("#video").value = data.video_url || "";
     document.querySelector("#content").value = data.content;
     document.querySelector("#article-form").dataset.imagePath = getStoredImagePath(data.image_url);
@@ -389,6 +409,9 @@
       status,
       district: document.querySelector("#district").value.trim() || null,
       video_url: document.querySelector("#video").value.trim() || null,
+      placement: document.querySelector("#placement").value || null,
+      reporter: document.querySelector("#reporter").value.trim() || null,
+      breaking: document.querySelector("#breaking").checked,
       updated_at: new Date().toISOString()
     };
     const sourceImage = document.querySelector("#article-form").dataset.sourceImage;
