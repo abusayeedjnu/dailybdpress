@@ -190,7 +190,9 @@
 
   function renderTable() {
     const search = document.querySelector("#article-search").value.trim();
-    const filtered = articles.filter((item) => item.title.toLowerCase().includes(search.toLowerCase()));
+    const wanted = document.querySelector("#status-filter").value;
+    const filtered = articles.filter((item) => item.title.toLowerCase().includes(search.toLowerCase()) && (!wanted || item.status === wanted));
+    const canPublish = profile.role === "admin" || profile.role === "editor";
     const canEdit = (item) =>
       profile.role === "admin" ||
       profile.role === "editor" ||
@@ -202,6 +204,7 @@
         <td><span class="status ${item.status}">${item.status === "published" ? "প্রকাশিত" : "খসড়া"}</span></td>
         <td>${new Date(item.updated_at).toLocaleDateString("bn-BD")}</td>
         <td>
+          ${canPublish ? `<button class="row-action" type="button" data-toggle="${item.id}">${item.status === "published" ? "খসড়ায় ফেরান" : "প্রকাশ করুন"}</button>` : ""}
           ${canEdit(item) ? `<button class="row-action" type="button" data-edit="${item.id}">এডিট</button>` : ""}
           ${profile.role === "admin" ? `<button class="row-action danger" type="button" data-delete="${item.id}">মুছুন</button>` : ""}
         </td>
@@ -210,6 +213,25 @@
   }
 
   document.querySelector("#article-search").addEventListener("input", renderTable);
+  document.querySelector("#status-filter").addEventListener("change", renderTable);
+
+  async function toggleStatus(id, button) {
+    const item = articles.find((a) => a.id === id);
+    if (!item) return;
+    const publish = item.status !== "published";
+    const flagged = item.title.startsWith("⚠️");
+    const question = !publish ? "সংবাদটি সাইট থেকে সরিয়ে খসড়ায় নেবেন?"
+      : flagged ? "এই খসড়ায় সতর্কতা (⚠️) আছে। সূত্রের সাথে যাচাই করেছেন? প্রকাশ করবেন?"
+      : "সংবাদটি প্রকাশ করবেন?";
+    if (!confirm(question)) return;
+    button.disabled = true;
+    const now = new Date().toISOString();
+    const payload = { status: publish ? "published" : "draft", published_at: publish ? now : null, updated_at: now };
+    if (publish && flagged) payload.title = item.title.replace(/^⚠️\s*/, "");
+    const { error } = await client.from("articles").update(payload).eq("id", id).select("id").single();
+    if (error) { alert(error.message); button.disabled = false; }
+    else await loadArticles();
+  }
 
   document.querySelectorAll(".nav-item").forEach((button) => {
     button.addEventListener("click", () => {
@@ -247,6 +269,8 @@
   tableBody.addEventListener("click", async (event) => {
     const editId = event.target.dataset.edit;
     const deleteId = event.target.dataset.delete;
+    const toggleId = event.target.dataset.toggle;
+    if (toggleId) await toggleStatus(toggleId, event.target);
     if (editId) await editArticle(editId);
     if (deleteId && confirm("এই সংবাদটি মুছে ফেলবেন?")) {
       const article = articles.find((item) => item.id === deleteId);

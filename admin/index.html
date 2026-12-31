@@ -24,7 +24,7 @@
 
   <div id="admin-app" class="admin-app" hidden>
     <aside class="sidebar">
-      <a class="admin-brand" href="../"><img src="../assets/images/dailybdpress-logo.png" alt="ডেইলি বিডি প্রেস"></a>
+      <a class="admin-brand" href="../index.html"><img src="../assets/images/dailybdpress-logo.png" alt="ডেইলি বিডি প্রেস"></a>
       <nav>
         <button class="nav-item active" data-view="dashboard">ড্যাশবোর্ড</button>
         <button class="nav-item" data-view="articles">সংবাদ তালিকা</button>
@@ -55,6 +55,7 @@
       <section id="articles-view" class="view" hidden>
         <div class="toolbar">
           <input id="article-search" type="search" placeholder="শিরোনাম খুঁজুন">
+          <select id="status-filter"><option value="">সব সংবাদ</option><option value="draft">অনুমোদনের অপেক্ষায় (খসড়া)</option><option value="published">প্রকাশিত</option></select>
           <button id="new-article" type="button">+ নতুন সংবাদ</button>
         </div>
         <div class="table-wrap"><table>
@@ -90,6 +91,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="extra.js?v=1"></script>
-  <script src="admin.js?v=4"></script>
+  <script src="admin.js?v=5"></script>
 </body>
 </html>
