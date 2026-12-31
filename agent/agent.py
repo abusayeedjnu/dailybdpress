@@ -3,7 +3,7 @@ import feedparser, requests
 
 MODEL = "gemini-3.5-flash-lite"
 MAX_PER_RUN = 2
-MIN_SOURCES = 2
+MIN_SOURCES = 1
 CATEGORIES = ["বাংলাদেশ","রাজনীতি","জেলার খবর","বাণিজ্য","বিশ্ব","খেলা","প্রযুক্তি","বিনোদন","প্রবাস"]
 
 SB = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1"
