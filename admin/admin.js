@@ -303,7 +303,7 @@
     document.querySelector("#video").value = data.video_url || "";
     document.querySelector("#content").value = data.content;
     document.querySelector("#article-form").dataset.imagePath = getStoredImagePath(data.image_url);
-    document.querySelector("#image-preview").innerHTML = data.image_url ? `<img src="${escapeAttribute(data.image_url)}" alt="">` : "";
+    document.querySelector("#image-preview").innerHTML = data.image_url ? `<img src="${escapeAttribute((data.image_url.startsWith("assets/") ? "../" : "") + data.image_url)}" alt="">` : "";
     openView("create");
   }
 
