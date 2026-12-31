@@ -59,10 +59,12 @@ def cluster(items):
     groups = [g for g in groups if len({i["source"] for i in g}) >= MIN_SOURCES]
     return sorted(groups, key=lambda g: len({i["source"] for i in g}), reverse=True)
 
-def full_text(url):
+def full_text(url, item):
     try:
         r = requests.get(url, headers={"User-Agent": "DailyBDPressBot/1.0"}, timeout=30)
         r.raise_for_status()
+        meta = trafilatura.extract_metadata(r.content)
+        item["image"] = meta.image if meta and str(meta.image).startswith("https://") else None
         return (trafilatura.extract(r.content, include_comments=False, include_tables=False) or "").strip()
     except Exception as e:
         print("Page failed:", url, e)
@@ -133,7 +135,7 @@ def main():
             continue
         used = []
         for i in g[:3]:
-            i["text"] = full_text(i["url"])
+            i["text"] = full_text(i["url"], i)
             if len(i["text"].split()) >= 80:
                 used.append(i)
         if not used:
@@ -162,7 +164,7 @@ def main():
         r = requests.post(f"{SB}/articles", headers={**HEAD, "Prefer": "return=representation"}, json=article, timeout=30)
         r.raise_for_status()
         aid = r.json()[0]["id"]
-        rows = {i["url"]: {"url": i["url"], "source_title": i["title"], "article_id": aid, "notes": warning} for i in g}
+        rows = {i["url"]: {"url": i["url"], "source_title": i["title"], "article_id": aid, "notes": warning, "image_url": i.get("image")} for i in g}
         requests.post(f"{SB}/agent_sources", headers=HEAD, json=list(rows.values()), timeout=30).raise_for_status()
         print("Draft:", article["title"], warning)
         made += 1

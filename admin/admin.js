@@ -264,6 +264,7 @@
     document.querySelector("#article-id").value = "";
     document.querySelector("#image-preview").innerHTML = "";
     form.removeAttribute("data-image-path");
+    form.removeAttribute("data-source-image");
   }
 
   tableBody.addEventListener("click", async (event) => {
@@ -294,6 +295,7 @@
       alert("এটি আপনার লেখা খসড়া নয়।");
       return;
     }
+    resetArticleForm();
     document.querySelector("#article-id").value = data.id;
     document.querySelector("#title").value = data.title;
     document.querySelector("#category").value = data.category;
@@ -305,6 +307,32 @@
     document.querySelector("#article-form").dataset.imagePath = getStoredImagePath(data.image_url);
     document.querySelector("#image-preview").innerHTML = data.image_url ? `<img src="${escapeAttribute((data.image_url.startsWith("assets/") ? "../" : "") + data.image_url)}" alt="">` : "";
     openView("create");
+    showSourceImages(data.id);
+  }
+
+  // Photos from the original reports. They belong to the publisher, so one is used only if the editor chooses it.
+  async function showSourceImages(articleId) {
+    const { data } = await client.from("agent_sources").select("url,image_url").eq("article_id", articleId).not("image_url", "is", null);
+    if (document.querySelector("#article-id").value !== articleId) return;
+    for (const source of data || []) {
+      const box = document.createElement("div");
+      const img = document.createElement("img");
+      img.src = source.image_url; img.alt = "মূল খবরের ছবি"; img.referrerPolicy = "no-referrer";
+      const link = document.createElement("a");
+      link.href = source.url; link.target = "_blank"; link.rel = "noopener"; link.textContent = "মূল খবর দেখুন";
+      const use = document.createElement("button");
+      use.type = "button"; use.className = "row-action"; use.textContent = "এই ছবি ব্যবহার করুন";
+      use.onclick = () => {
+        if (!confirm("ছবিটি মূল প্রকাশকের। ব্যবহারের অনুমতি বা অধিকার আছে?")) return;
+        document.querySelector("#article-form").dataset.sourceImage = source.image_url;
+        const content = document.querySelector("#content");
+        const credit = `ছবি: সংগৃহীত (${new URL(source.url).hostname})`;
+        content.value = /^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m.test(content.value) ? content.value.replace(/^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m, credit) : `${content.value}\n\n${credit}`;
+        use.textContent = "বাছাই হয়েছে ✓ (সংরক্ষণ করুন)";
+      };
+      box.append(img, link, " ", use);
+      document.querySelector("#image-preview").append(box);
+    }
   }
 
   document.querySelector("#article-form").addEventListener("submit", async (event) => {
@@ -363,7 +391,9 @@
       video_url: document.querySelector("#video").value.trim() || null,
       updated_at: new Date().toISOString()
     };
+    const sourceImage = document.querySelector("#article-form").dataset.sourceImage;
     if (imageUrl) payload.image_url = imageUrl;
+    else if (sourceImage) payload.image_url = sourceImage;
 
     let result;
     if (id) {
