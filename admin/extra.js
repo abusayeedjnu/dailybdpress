@@ -26,6 +26,29 @@ window.adminExtra = function (client, profile) {
     select.value = chosen;
   }
 
+  // Site pages: admins only (also enforced by the database).
+  const save = $("#page-form button");
+  async function page() {
+    save.disabled = true;
+    const { data, error } = await client.from("site_pages").select("title,body").eq("slug", $("#page-slug").value).single();
+    $("#page-title").value = data?.title || "";
+    $("#page-body").value = data?.body || "";
+    save.disabled = !!error;
+    if (error) alert(error.message);
+  }
+  $('[data-view="pages"]').hidden = !admin;
+  if (admin) {
+    $('[data-view="pages"]').addEventListener("click", page);
+    $("#page-slug").addEventListener("change", page);
+    $("#page-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      save.disabled = true;
+      const { error } = await client.from("site_pages").update({ title: $("#page-title").value.trim(), body: $("#page-body").value.trim(), updated_at: new Date().toISOString() }).eq("slug", $("#page-slug").value).select("slug").single();
+      save.disabled = false;
+      alert(error ? error.message : "সংরক্ষণ হয়েছে।");
+    });
+  }
+
   $("#log-user").hidden = !admin;
   $('[data-view="users"]').hidden = !admin;
   $('[data-view="logs"]').addEventListener("click", logs);

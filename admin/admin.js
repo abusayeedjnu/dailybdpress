@@ -251,7 +251,7 @@
   function openView(view) {
     document.querySelectorAll(".view").forEach((element) => { element.hidden = true; });
     document.querySelectorAll(".nav-item").forEach((element) => { element.classList.remove("active"); });
-    const mapping = { dashboard: "ড্যাশবোর্ড", articles: "সংবাদ তালিকা", create: "নতুন সংবাদ", inbox: "ইনবক্স", logs: "কার্যকলাপ লগ", users: "ব্যবহারকারী" };
+    const mapping = { dashboard: "ড্যাশবোর্ড", articles: "সংবাদ তালিকা", create: "নতুন সংবাদ", inbox: "ইনবক্স", logs: "কার্যকলাপ লগ", users: "ব্যবহারকারী", pages: "পাতা সম্পাদনা" };
     document.querySelector("#view-title").textContent = mapping[view];
     document.querySelector(`#${view}-view`).hidden = false;
     const nav = document.querySelector(`.nav-item[data-view="${view}"]`);

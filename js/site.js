@@ -47,6 +47,16 @@
     ads: ["বিজ্ঞাপন", "বিজ্ঞাপন দিতে <a href=\"./?page=tip\">যোগাযোগ ফর্মে</a> আপনার তথ্য পাঠান।"]
   };
 
+  // about, policy and privacy text is edited from the admin panel (table site_pages).
+  const format = (body) => esc(body).replace(/\r/g, "").split(/\n{2,}/).map((block) => block.split("\n").map((line) =>
+    line.startsWith("## ") ? `<h2>${line.slice(3)}</h2>` : line.startsWith("- ") ? `<li>${line.slice(2)}</li>` : `<p>${line}</p>`
+  ).join("").replace(/(?:<li>.*?<\/li>)+/g, "<ul>$&</ul>")).join("");
+
+  async function loadPage(key) {
+    const { data } = await client.from("site_pages").select("title,body").eq("slug", key).maybeSingle();
+    if (data) main.innerHTML = `<section class="bx pg"><h1>${esc(data.title)}</h1>${format(data.body)}</section>`;
+  }
+
   function showPage(key) {
     const [title, text] = pages[key] || ["পৃষ্ঠা পাওয়া যায়নি", ""];
     const tip = key === "tip", form = tip || key === "newsletter";
@@ -157,7 +167,7 @@
   }
   if (!inner) ticker([...document.querySelectorAll(".bf")].map((e) => [e.getAttribute("href"), e.querySelector("span:last-child").textContent]));
   if (q.get("page") === "saved") showSaved();
-  else if (q.get("page")) showPage(q.get("page"));
+  else if (q.get("page")) { showPage(q.get("page")); if (client && ["about", "policy", "privacy"].includes(q.get("page"))) loadPage(q.get("page")); }
   else if (!client) { if (inner) main.innerHTML = message("সংযোগ করা যায়নি। পেজটি আবার খুলুন।"); }
   else if (inner) showNews();
   else fillHome();
