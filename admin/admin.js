@@ -352,6 +352,7 @@
         document.querySelector("#article-form").dataset.sourceImage = source.image_url;
         document.querySelector("#image").value = "";
         document.querySelector("#picked-preview")?.remove();
+        document.querySelector("#picked-remove")?.remove();
         const content = document.querySelector("#content");
         const credit = isAi ? "প্রতীকী ছবি: AI দিয়ে তৈরি" : `ছবি: সংগৃহীত (${new URL(source.url).hostname})`;
         content.value = /^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m.test(content.value) ? content.value.replace(/^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m, credit) : `${content.value}\n\n${credit}`;
@@ -387,6 +388,7 @@
   });
   document.querySelector("#image").addEventListener("change", (event) => {
     document.querySelector("#picked-preview")?.remove();
+    document.querySelector("#picked-remove")?.remove();
     const file = event.target.files[0];
     if (!file) return;
     delete document.querySelector("#article-form").dataset.sourceImage; // the new file replaces any earlier choice
@@ -396,7 +398,14 @@
     const reader = new FileReader();
     reader.onload = () => { img.src = reader.result; };
     reader.readAsDataURL(file);
-    document.querySelector("#image-preview").prepend(img);
+    const remove = document.createElement("button");
+    remove.id = "picked-remove"; remove.type = "button"; remove.className = "row-action danger"; remove.textContent = "ছবি সরান";
+    remove.onclick = () => {
+      event.target.value = "";
+      img.remove();
+      remove.remove();
+    };
+    document.querySelector("#image-preview").prepend(img, remove);
   });
 
   document.querySelector("#article-form").addEventListener("submit", async (event) => {
