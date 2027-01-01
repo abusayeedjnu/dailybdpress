@@ -1,3 +1,10 @@
 {
-  "trailingSlash": true
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/:dir(news|category)/js/base.js", "destination": "/js/base.js" },
+    { "source": "/news/:id", "destination": "/article" },
+    { "source": "/category/:name", "destination": "/" },
+    { "source": "/:page(latest|about|policy|privacy|ads|newsletter|saved|tip)", "destination": "/" }
+  ]
 }

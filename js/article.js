@@ -5,23 +5,26 @@
     return;
   }
   const client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-  const slug = new URLSearchParams(location.search).get("slug");
+  let slug = window.DBP_ROUTE.get("slug");
+  const no = window.DBP_ROUTE.get("no");
 
   async function loadArticle() {
-    if (!slug) {
+    if (!slug && !no) {
       showUnavailable();
       return;
     }
     const { data, error } = await client
       .from("articles")
-      .select("title,excerpt,content,category,image_url,video_url,district,reporter,published_at,updated_at")
-      .eq("slug", slug)
+      .select("news_no,slug,title,excerpt,content,category,image_url,video_url,district,reporter,published_at,updated_at")
+      .eq(no ? "news_no" : "slug", no || slug)
       .eq("status", "published")
       .single();
     if (error || !data) {
       showUnavailable();
       return;
     }
+    slug = data.slug;
+    if (!window.DBP_GITHUB) history.replaceState(null, "", `/news/${data.news_no}${location.hash}`);
     document.title = `${data.title} | ডেইলি বিডি প্রেস`;
     document.querySelector("#article-category").textContent = data.category;
     document.querySelector("#article-title").textContent = data.title;
@@ -67,13 +70,13 @@
       const u = new SpeechSynthesisUtterance(`${data.title}। ${data.content}`);
       u.voice = voice; u.lang = voice.lang; synth.speak(u);
     };
-    client.from("articles").select("title,slug").eq("status", "published").eq("category", data.category).neq("slug", slug)
+    client.from("articles").select("news_no,title,slug").eq("status", "published").eq("category", data.category).neq("slug", slug)
       .order("published_at", { ascending: false }).limit(4).then(({ data: more }) => {
         if (!more?.length) return;
         const box = document.querySelector("#related");
         more.forEach((x) => {
           const l = document.createElement("a");
-          l.href = `article.html?slug=${encodeURIComponent(x.slug)}`;
+          l.href = window.DBP_NEWS_URL(x);
           l.textContent = x.title;
           box.append(l);
         });

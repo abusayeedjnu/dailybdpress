@@ -1,9 +1,9 @@
 (function () {
   const $ = (s) => document.querySelector(s);
   const main = $("#main");
-  const q = new URLSearchParams(location.search);
+  const q = window.DBP_ROUTE;
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const link = (a) => `article.html?slug=${encodeURIComponent(a.slug)}`;
+  const link = window.DBP_NEWS_URL;
   const when = (a) => new Date(a.published_at).toLocaleString("bn-BD", { day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" });
   const card = (a) => `<article class="bx c">${a.image_url ? `<img src="${esc(a.image_url)}" alt="" loading="lazy">` : ""}
     <span class="tag">${esc(a.category)}${a.district ? " · " + esc(a.district) : ""}</span>
@@ -23,7 +23,7 @@
   $("#dark").onclick = () => save("dark", root.classList.toggle("dark") ? "1" : "0");
   if ($("#year")) $("#year").textContent = new Date().toLocaleDateString("bn-BD", { year: "numeric" });
   document.querySelectorAll(".nv a").forEach((a) => {
-    if (!q.get("page") && !q.get("q") && !q.get("all") && new URL(a.href).searchParams.get("category") === q.get("category")) a.classList.add("on");
+    if (!q.get("page") && !q.get("q") && !q.get("all") && a.pathname + a.search === (q.get("category") ? location.pathname + location.search : new URL(document.baseURI).pathname)) a.classList.add("on");
   });
   if ($(".ls")) $(".ls").onclick = () => {
     const synth = window.speechSynthesis;
@@ -44,7 +44,7 @@
     privacy: ["গোপনীয়তা নীতি", "ফর্মে দেওয়া নাম ও যোগাযোগের তথ্য শুধু আমাদের সম্পাদকীয় দল দেখতে পারে। লেখার আকার ও ডার্ক মোডের পছন্দ আপনার ব্রাউজারে থাকে।"],
     tip: ["খবর পাঠান / যোগাযোগ"],
     newsletter: ["নিউজলেটার"],
-    ads: ["বিজ্ঞাপন", "বিজ্ঞাপন দিতে <a href=\"./?page=tip\">যোগাযোগ ফর্মে</a> আপনার তথ্য পাঠান।"]
+    ads: ["বিজ্ঞাপন", "বিজ্ঞাপন দিতে <a href=\"tip\">যোগাযোগ ফর্মে</a> আপনার তথ্য পাঠান।"]
   };
 
   // about, policy and privacy text is edited from the admin panel (table site_pages).
@@ -84,7 +84,7 @@
 
   async function showNews(limit = 12) {
     const category = q.get("category"), term = q.get("q")?.trim();
-    let query = client.from("articles").select("title,slug,excerpt,category,district,image_url,published_at")
+    let query = client.from("articles").select("news_no,title,slug,excerpt,category,district,image_url,published_at")
       .eq("status", "published").order("published_at", { ascending: false }).limit(limit + 1);
     if (category) query = query.eq("category", category);
     if (term) query = query.ilike("title", `%${term.replace(/[\\%_]/g, "\\$&")}%`);
@@ -113,7 +113,7 @@
 
   // The home page keeps its designed layout; newly published news replaces demo items from the top.
   async function fillHome() {
-    const fields = "title,slug,excerpt,category,district,image_url,published_at,placement,breaking";
+    const fields = "news_no,title,slug,excerpt,category,district,image_url,published_at,placement,breaking";
     const published = () => client.from("articles").select(fields).eq("status", "published").order("published_at", { ascending: false });
     // Editor-selected items are fetched separately so they are found however old they are.
     const [{ data }, { data: chosen }] = await Promise.all([published().limit(200), published().or("placement.not.is.null,breaking.eq.true").limit(100)]);
@@ -123,7 +123,7 @@
     const of = (c) => real.filter((a) => a.category === c);
     const put = (el, a) => {
       if (!el || !a) return;
-      const links = el.matches("a") ? [el] : [...el.querySelectorAll('a[href^="article"]')];
+      const links = el.matches("a") ? [el] : [...el.querySelectorAll('a[href^="news/"], a[href^="article"]')];
       links.forEach((l) => (l.href = link(a)));
       const title = el.matches(".bf") ? el.querySelector("span:last-child") : el.matches(".dv") ? el.querySelector("span")
         : el.querySelector("h2 a, h3 a, .tl a, div > a:not(:has(img)), p a");
