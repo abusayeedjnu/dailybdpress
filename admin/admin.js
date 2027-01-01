@@ -335,19 +335,21 @@
     const { data } = await client.from("agent_sources").select("url,image_url").eq("article_id", articleId).not("image_url", "is", null);
     if (document.querySelector("#article-id").value !== articleId) return;
     for (const source of data || []) {
+      const isAi = source.url === source.image_url;
       const box = document.createElement("div");
       const img = document.createElement("img");
-      img.src = source.image_url; img.alt = "মূল খবরের ছবি"; img.referrerPolicy = "no-referrer";
+      img.src = source.image_url; img.alt = isAi ? "AI দিয়ে তৈরি ছবি" : "মূল খবরের ছবি"; img.referrerPolicy = "no-referrer";
       const link = document.createElement("a");
-      link.href = source.url; link.target = "_blank"; link.rel = "noopener"; link.textContent = "মূল খবর দেখুন";
+      link.href = source.url; link.target = "_blank"; link.rel = "noopener"; link.textContent = isAi ? "AI ছবি (ডিফল্ট)" : "মূল খবর দেখুন";
       const use = document.createElement("button");
       use.type = "button"; use.className = "row-action"; use.textContent = "এই ছবি ব্যবহার করুন";
       use.onclick = () => {
-        if (!confirm("ছবিটি মূল প্রকাশকের। ব্যবহারের অনুমতি বা অধিকার আছে?")) return;
+        if (!isAi && !confirm("ছবিটি মূল প্রকাশকের। ব্যবহারের অনুমতি বা অধিকার আছে?")) return;
         document.querySelector("#article-form").dataset.sourceImage = source.image_url;
         const content = document.querySelector("#content");
-        const credit = `ছবি: সংগৃহীত (${new URL(source.url).hostname})`;
+        const credit = isAi ? "প্রতীকী ছবি: AI দিয়ে তৈরি" : `ছবি: সংগৃহীত (${new URL(source.url).hostname})`;
         content.value = /^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m.test(content.value) ? content.value.replace(/^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m, credit) : `${content.value}\n\n${credit}`;
+        document.querySelectorAll("#image-preview button").forEach((b) => { b.textContent = "এই ছবি ব্যবহার করুন"; });
         use.textContent = "বাছাই হয়েছে ✓ (সংরক্ষণ করুন)";
       };
       box.append(img, link, " ", use);

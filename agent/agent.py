@@ -1,5 +1,6 @@
-import os, re, json, time, uuid, html, calendar
+import os, re, io, json, time, uuid, html, base64, calendar
 import feedparser, requests, trafilatura
+from PIL import Image
 
 MODEL = "gemini-3.5-flash-lite"
 MAX_PER_RUN = 1
@@ -112,7 +113,7 @@ content প্রায় {target} শব্দের হবে। প্রথ
 category হবে এর একটি: {", ".join(CATEGORIES)}
 image_query হবে খবরের বিষয় বা স্থান বোঝায় এমন ২-৩টি ইংরেজি শব্দ (যেমন: Dhaka traffic), কোনো ব্যক্তির নাম নয়।
 title হবে তোমার নিজের লেখা নতুন শিরোনাম; সোর্সের শিরোনাম হুবহু বা শুধু দু-একটি শব্দ বদলে দেবে না।
-JSON দাও: title, excerpt, content, category, warning, image_query
+image_prompt হবে পুরো খবরের মূল বিষয় বোঝানো একটি ধারণামূলক অলংকরণের ইংরেজি বর্ণনা (৩০-৬০ শব্দ): দৃশ্য, স্থান, বস্তু। কোনো ব্যক্তির নাম, চেনা যায় এমন মুখ, লেখা, লোগো, রক্ত বা মরদেহ থাকবে না।\nJSON দাও: title, excerpt, content, category, warning, image_query, image_prompt
 
 {facts}"""
     return ask_gemini(prompt)
@@ -148,6 +149,34 @@ def search_commons(query):
     except Exception as e:
         print("Image search failed:", e)
     print("No free image for:", query)
+
+def ai_image(prompt):
+    # Conceptual illustration (FLUX on Cloudflare Workers AI), stored in the news-images bucket. None on any failure.
+    account, token = os.environ.get("CF_ACCOUNT_ID"), os.environ.get("CF_API_TOKEN")
+    if not (prompt and account and token):
+        print("AI image skipped: no prompt or Cloudflare secrets")
+        return None
+    style = ("Editorial illustration for a news story, clearly drawn, not a photograph. "
+             "No text, no letters, no logos, no flags with writing, no recognisable real person. Main subject centred. ")
+    try:
+        r = requests.post(
+            f"https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+            headers={"Authorization": "Bearer " + token},
+            json={"prompt": (style + str(prompt))[:2000], "steps": 4}, timeout=120)
+        r.raise_for_status()
+        img = Image.open(io.BytesIO(base64.b64decode(r.json()["result"]["image"]))).convert("RGB")
+        w, h = img.size
+        top = max(0, (h - w * 9 // 16) // 2)
+        out = io.BytesIO()
+        img.crop((0, top, w, h - top)).save(out, "JPEG", quality=85)
+        name = f"ai-{int(time.time())}-{uuid.uuid4().hex[:6]}.jpg"
+        base = SB.replace("/rest/v1", "/storage/v1/object")
+        requests.post(f"{base}/news-images/{name}", headers={**HEAD, "Content-Type": "image/jpeg"},
+                      data=out.getvalue(), timeout=60).raise_for_status()
+        return f"{base}/public/news-images/{name}"
+    except Exception as e:
+        print("AI image failed:", e)
+        return None
 
 def made_today():
     # Rows saved for one draft share created_at; deleted drafts still count towards the limit.
@@ -197,7 +226,11 @@ def main():
         warning = n.get("warning", "")
         links = "\n".join(f"{i['source']}: {i['url']}" for i in g)
         category = n["category"] if n.get("category") in CATEGORIES else "বাংলাদেশ"
-        image_url, credit = find_image(n.get("image_query") or "Bangladesh", category)
+        ai_url = ai_image(n.get("image_prompt"))
+        if ai_url:
+            image_url, credit = ai_url, "প্রতীকী ছবি: AI দিয়ে তৈরি"
+        else:
+            image_url, credit = find_image(n.get("image_query") or "Bangladesh", category)
         article = {
             "image_url": image_url,
             "title": ("⚠️ " if warning else "") + n["title"],
@@ -210,6 +243,8 @@ def main():
         r.raise_for_status()
         aid = r.json()[0]["id"]
         rows = {i["url"]: {"url": i["url"], "source_title": i["title"], "article_id": aid, "notes": warning, "image_url": i.get("image")} for i in g}
+        if ai_url:  # listed with the source photos so the editor can switch back to it
+            rows[ai_url] = {"url": ai_url, "source_title": n["title"], "article_id": aid, "notes": "", "image_url": ai_url}
         requests.post(f"{SB}/agent_sources", headers=HEAD, json=list(rows.values()), timeout=30).raise_for_status()
         print("Draft:", article["title"], warning)
         made += 1
