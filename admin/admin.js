@@ -183,20 +183,24 @@
     document.querySelector("#stat-draft").textContent = articles.filter((item) => item.status === "draft").length;
   }
 
+  // The same buttons are used on the dashboard and in the news list.
+  function rowActions(item) {
+    const staff = profile.role === "admin" || profile.role === "editor";
+    const canEdit = staff || (profile.role === "reporter" && item.status === "draft" && item.author_id === currentUserId);
+    return `${staff ? `<button class="row-action" type="button" data-toggle="${item.id}">${item.status === "published" ? "খসড়ায় ফেরান" : "প্রকাশ করুন"}</button>` : ""}
+      ${canEdit ? `<button class="row-action" type="button" data-edit="${item.id}">এডিট</button>` : ""}
+      ${profile.role === "admin" ? `<button class="row-action danger" type="button" data-delete="${item.id}">মুছুন</button>` : ""}`;
+  }
+
   function renderRecent() {
     document.querySelector("#recent-news").innerHTML = articles.slice(0, 6).map((a) =>
-      `<tr><td>${escapeHtml(a.title)}</td><td>${escapeHtml(a.category)}</td><td>${a.status === "published" ? "প্রকাশিত" : "খসড়া"}</td><td>${new Date(a.updated_at).toLocaleString("bn-BD")}</td></tr>`).join("");
+      `<tr><td>${escapeHtml(a.title)}</td><td>${escapeHtml(a.category)}</td><td>${a.status === "published" ? "প্রকাশিত" : "খসড়া"}</td><td>${new Date(a.updated_at).toLocaleString("bn-BD")}</td><td>${rowActions(a)}</td></tr>`).join("");
   }
 
   function renderTable() {
     const search = document.querySelector("#article-search").value.trim();
     const wanted = document.querySelector("#status-filter").value;
     const filtered = articles.filter((item) => item.title.toLowerCase().includes(search.toLowerCase()) && (!wanted || item.status === wanted));
-    const canPublish = profile.role === "admin" || profile.role === "editor";
-    const canEdit = (item) =>
-      profile.role === "admin" ||
-      profile.role === "editor" ||
-      (profile.role === "reporter" && item.status === "draft" && item.author_id === currentUserId);
     tableBody.innerHTML = filtered.map((item) => `
       <tr>
         <td>${escapeHtml(item.title)}</td>
@@ -204,9 +208,7 @@
         <td><span class="status ${item.status}">${item.status === "published" ? "প্রকাশিত" : "খসড়া"}</span></td>
         <td>${new Date(item.updated_at).toLocaleDateString("bn-BD")}</td>
         <td>
-          ${canPublish ? `<button class="row-action" type="button" data-toggle="${item.id}">${item.status === "published" ? "খসড়ায় ফেরান" : "প্রকাশ করুন"}</button>` : ""}
-          ${canEdit(item) ? `<button class="row-action" type="button" data-edit="${item.id}">এডিট</button>` : ""}
-          ${profile.role === "admin" ? `<button class="row-action danger" type="button" data-delete="${item.id}">মুছুন</button>` : ""}
+          ${rowActions(item)}
         </td>
       </tr>
     `).join("");
@@ -284,7 +286,7 @@
     form.removeAttribute("data-source-image");
   }
 
-  tableBody.addEventListener("click", async (event) => {
+  async function onRowAction(event) {
     const editId = event.target.dataset.edit;
     const deleteId = event.target.dataset.delete;
     const toggleId = event.target.dataset.toggle;
@@ -299,7 +301,9 @@
         await loadArticles();
       }
     }
-  });
+  }
+  tableBody.addEventListener("click", onRowAction);
+  document.querySelector("#recent-news").addEventListener("click", onRowAction);
 
   async function editArticle(id) {
     const { data, error } = await client.from("articles").select("*").eq("id", id).single();
