@@ -332,7 +332,7 @@
 
   // Photos from the original reports. They belong to the publisher, so one is used only if the editor chooses it.
   async function showSourceImages(articleId) {
-    const { data } = await client.from("agent_sources").select("url,image_url").eq("article_id", articleId).not("image_url", "is", null);
+    const { data } = await client.from("agent_sources").select("url,image_url,notes").eq("article_id", articleId).not("image_url", "is", null);
     if (document.querySelector("#article-id").value !== articleId) return;
     for (const source of data || []) {
       const isAi = source.url === source.image_url;
@@ -355,6 +355,11 @@
         use.textContent = "বাছাই হয়েছে ✓ (সংরক্ষণ করুন)";
       };
       box.append(img, link, " ", use);
+      if (isAi && source.notes) {
+        const note = document.createElement("p");
+        note.textContent = source.notes;
+        box.append(note);
+      }
       if (!isAi) { // look up where this picture was first published
         const find = document.createElement("button");
         find.type = "button"; find.className = "row-action"; find.textContent = "মূল ছবি খুঁজুন";
