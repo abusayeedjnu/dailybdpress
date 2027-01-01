@@ -346,16 +346,49 @@
       use.onclick = () => {
         if (!isAi && !confirm("ছবিটি মূল প্রকাশকের। ব্যবহারের অনুমতি বা অধিকার আছে?")) return;
         document.querySelector("#article-form").dataset.sourceImage = source.image_url;
+        document.querySelector("#image").value = "";
+        document.querySelector("#picked-preview")?.remove();
         const content = document.querySelector("#content");
         const credit = isAi ? "প্রতীকী ছবি: AI দিয়ে তৈরি" : `ছবি: সংগৃহীত (${new URL(source.url).hostname})`;
         content.value = /^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m.test(content.value) ? content.value.replace(/^(প্রতীকী ছবি|ছবি: সংগৃহীত).*$/m, credit) : `${content.value}\n\n${credit}`;
-        document.querySelectorAll("#image-preview button").forEach((b) => { b.textContent = "এই ছবি ব্যবহার করুন"; });
+        document.querySelectorAll("#image-preview button").forEach((b) => { if (b.textContent.startsWith("বাছাই")) b.textContent = "এই ছবি ব্যবহার করুন"; });
         use.textContent = "বাছাই হয়েছে ✓ (সংরক্ষণ করুন)";
       };
       box.append(img, link, " ", use);
+      if (!isAi) { // look up where this picture was first published
+        const find = document.createElement("button");
+        find.type = "button"; find.className = "row-action"; find.textContent = "মূল ছবি খুঁজুন";
+        find.onclick = () => window.open(`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(source.image_url)}`, "_blank", "noopener,noreferrer");
+        box.append(" ", find);
+      }
       document.querySelector("#image-preview").append(box);
     }
   }
+
+  // A copied image can be pasted (Ctrl+V) into the news form instead of choosing a file.
+  document.addEventListener("paste", (event) => {
+    const input = document.querySelector("#image");
+    const file = [...(event.clipboardData?.files || [])].find((f) => f.type.startsWith("image/"));
+    if (!file || !input.offsetParent) return;
+    event.preventDefault();
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change"));
+  });
+  document.querySelector("#image").addEventListener("change", (event) => {
+    document.querySelector("#picked-preview")?.remove();
+    const file = event.target.files[0];
+    if (!file) return;
+    delete document.querySelector("#article-form").dataset.sourceImage; // the new file replaces any earlier choice
+    document.querySelectorAll("#image-preview button").forEach((b) => { if (b.textContent.startsWith("বাছাই")) b.textContent = "এই ছবি ব্যবহার করুন"; });
+    const img = document.createElement("img");
+    img.id = "picked-preview"; img.alt = "বাছাই করা নতুন ছবি";
+    const reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    reader.readAsDataURL(file);
+    document.querySelector("#image-preview").prepend(img);
+  });
 
   document.querySelector("#article-form").addEventListener("submit", async (event) => {
     event.preventDefault();
